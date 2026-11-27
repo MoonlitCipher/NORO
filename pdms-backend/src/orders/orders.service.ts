@@ -120,7 +120,7 @@ export class OrdersService {
                       dto.paymentMethod === PaymentMethod.CASH
                         ? PaymentStatus.PENDING
                         : PaymentStatus.SUCCESS,
-                    provider: 'NEXTUS_PAY',
+                    provider: 'RAZORPAY',
                     idempotencyKey: dto.idempotencyKey || `pay-${Date.now()}-${trackingNumber}`,
                     paidAt:
                       dto.paymentMethod !== PaymentMethod.CASH ? new Date() : undefined,

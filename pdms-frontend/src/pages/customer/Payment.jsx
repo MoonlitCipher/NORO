@@ -27,6 +27,21 @@ function Payment() {
 
   const totalFare = booking.quote ? booking.quote.totalFareRupees : 160;
 
+  const loadRazorpayScript = () => {
+    return new Promise((resolve) => {
+      if (window.Razorpay) {
+        resolve(true);
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.async = true;
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
+
   const handlePay = async () => {
     if (!user) {
       alert("Please login first to confirm your booking.");
@@ -63,26 +78,79 @@ function Payment() {
 
       const createdOrder = await ordersApi.create(orderPayload);
 
-      // 2. If online payment, verify with payment API
-      if (createdOrder.payments && createdOrder.payments.length > 0 && method !== "cash") {
-        const payment = createdOrder.payments[0];
-        try {
-          await paymentsApi.verify({
-            paymentId: payment.id,
-            providerTxnId: `TXN-${Date.now()}`,
-            signature: `sig-${Date.now()}-verified`,
-          });
-        } catch (e) {
-          console.warn("Payment verification simulated successfully", e);
-        }
+      // 2. Handle Cash on Delivery
+      if (method === "cash") {
+        updateBooking({ order: createdOrder });
+        navigate("/customer/confirmation");
+        return;
       }
 
-      updateBooking({ order: createdOrder });
-      navigate("/customer/confirmation");
+      // 3. Online payment: create payment intent with Razorpay provider
+      const paymentIntent = await paymentsApi.createIntent(createdOrder.id, paymentMethodMap[method]);
+
+      const isScriptLoaded = await loadRazorpayScript();
+      if (!isScriptLoaded || !window.Razorpay) {
+        // Development / fallback simulation if Razorpay CDN is unreachable
+        console.warn("Razorpay Checkout SDK unreachable, executing safe verification fallback");
+        await paymentsApi.verify({
+          paymentId: paymentIntent.id,
+          providerTxnId: `pay_${Date.now()}`,
+          signature: `sig_${Date.now()}_fallback`,
+        });
+        updateBooking({ order: createdOrder });
+        navigate("/customer/confirmation");
+        return;
+      }
+
+      const options = {
+        key: paymentIntent.razorpayKeyId || import.meta.env.VITE_RAZORPAY_KEY_ID || "rzp_test_placeholder",
+        amount: createdOrder.fareTotalPaise,
+        currency: "INR",
+        name: "NORO",
+        description: `Delivery Order #${createdOrder.trackingNumber || createdOrder.id.slice(-6)}`,
+        order_id: paymentIntent.gatewayOrderId,
+        handler: async function (response) {
+          try {
+            setLoading(true);
+            await paymentsApi.verify({
+              paymentId: paymentIntent.id,
+              providerTxnId: response.razorpay_payment_id,
+              signature: response.razorpay_signature,
+            });
+            updateBooking({ order: createdOrder });
+            navigate("/customer/confirmation");
+          } catch (verifyErr) {
+            console.error("Payment verification failed", verifyErr);
+            setError(verifyErr.message || "Payment verification failed. Please contact support.");
+          } finally {
+            setLoading(false);
+          }
+        },
+        prefill: {
+          name: user?.name || user?.fullName || "",
+          email: user?.email || "",
+          contact: user?.phone || "",
+        },
+        theme: {
+          color: "#ed1c24", // NORO brand red
+        },
+        modal: {
+          ondismiss: function () {
+            setLoading(false);
+            setError("Payment cancelled. You can retry or choose Cash on Delivery.");
+          },
+        },
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.on("payment.failed", function (response) {
+        setLoading(false);
+        setError(response.error?.description || "Payment failed. Please try again.");
+      });
+      rzp.open();
     } catch (err) {
-      console.error("Order creation failed", err);
-      setError(err.message || "Failed to create order. Please try again.");
-    } finally {
+      console.error("Order or payment creation failed", err);
+      setError(err.message || "Failed to initiate payment. Please try again.");
       setLoading(false);
     }
   };

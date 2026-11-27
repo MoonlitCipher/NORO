@@ -1,19 +1,20 @@
-# Nextus — Full-Stack Parcel Delivery Management System (PDMS)
+# NORO — Full-Stack Parcel Delivery Management System (PDMS)
 
-Nextus is a production-ready, full-stack **Parcel Delivery Management System (PDMS)** built as a modular monolith. It provides a mobile-first web app and backend covering three distinct user roles: **Customers**, **Delivery Partners**, and **Operations / Administrators**.
+NORO is a production-ready, full-stack **Parcel Delivery Management System (PDMS)** developed by **MoonlitCipher** as a modular monolith. It provides a mobile-first web app, native Android application (Capacitor), and robust backend covering three distinct user roles: **Customers**, **Delivery Partners**, and **Operations / Administrators**.
 
-Brand colours: **yellow `#ffd21f`** and **red `#ed1c24`**.
+Brand colours: **Red `#ed1c24`** and **Yellow `#ffd21f`**.
 
 ---
 
 ## Architecture Overview
 
-Nextus is structured as a robust **modular monolith** with clear separation between domains, state machines, and monetary integrity.
+NORO is structured as a robust **modular monolith** with clear separation between domains, state machines, and monetary integrity.
 
 ```
-Nextus/
+NORO/
 ├── docker-compose.yml           # PostgreSQL 16 + Redis 7 + Backend container
 ├── .env.example                 # Root environment template
+├── docs/                        # Complete technical specifications & design docs
 ├── pdms-backend/                # NestJS 10 + TypeScript + Prisma ORM
 │   ├── prisma/
 │   │   ├── schema.prisma        # Complete PostgreSQL domain models & relations
@@ -177,7 +178,7 @@ The frontend can also be packaged as an Android app with Capacitor. GitHub Actio
 
 ## Delivery Lifecycle State Machine
 
-Nextus enforces strict validation across order state transitions:
+NORO enforces strict validation across order state transitions:
 
 ```mermaid
 stateDiagram-v2
@@ -219,4 +220,4 @@ All 5 unit test suites and 10 E2E integration test suites run automatically agai
 
 ## License
 
-UNLICENSED — Nextus PDMS
+UNLICENSED — NORO PDMS (MoonlitCipher)

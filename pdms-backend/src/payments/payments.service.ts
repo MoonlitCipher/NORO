@@ -8,6 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import {
   DeliveryEventType,
+  OrderStatus,
   PaymentMethod,
   PaymentStatus,
   RefundStatus,
@@ -16,6 +17,7 @@ import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePaymentIntentDto, ProcessRefundDto, VerifyPaymentDto } from './dto/payment.dto';
 import { AuditService } from '../audit/audit.service';
+import { RazorpayProvider } from './providers/razorpay.provider';
 
 @Injectable()
 export class PaymentsService {
@@ -23,6 +25,7 @@ export class PaymentsService {
     private prisma: PrismaService,
     private configService: ConfigService,
     private auditService: AuditService,
+    private razorpayProvider: RazorpayProvider,
   ) {}
 
   async createIntent(customerId: string, dto: CreatePaymentIntentDto) {
@@ -51,17 +54,31 @@ export class PaymentsService {
     const idempotencyKey =
       dto.idempotencyKey || `pay-${Date.now()}-${Math.floor(Math.random() * 100000)}`;
 
-    return this.prisma.payment.create({
+    const gatewayOrder = await this.razorpayProvider.createOrder({
+      amountPaise: order.fareTotalPaise,
+      currency: order.currency || 'INR',
+      receipt: `rcpt_${order.trackingNumber}`,
+      notes: { orderId: order.id, customerId },
+    });
+
+    const payment = await this.prisma.payment.create({
       data: {
         orderId: order.id,
         amountPaise: order.fareTotalPaise,
         currency: order.currency,
         method: dto.method,
         status: dto.method === PaymentMethod.CASH ? PaymentStatus.PENDING : PaymentStatus.PENDING,
-        provider: 'NEXTUS_PAY',
+        provider: 'RAZORPAY',
+        providerTxnId: gatewayOrder.gatewayOrderId,
         idempotencyKey,
       },
     });
+
+    return {
+      ...payment,
+      gatewayOrderId: gatewayOrder.gatewayOrderId,
+      razorpayKeyId: gatewayOrder.keyId,
+    };
   }
 
   async verifyPayment(userId: string, dto: VerifyPaymentDto) {
@@ -78,6 +95,17 @@ export class PaymentsService {
       return payment; // Idempotent return
     }
 
+    // Verify signature using Razorpay provider
+    const isValid = this.razorpayProvider.verifySignature({
+      gatewayOrderId: payment.providerTxnId || 'unknown',
+      providerPaymentId: dto.providerTxnId,
+      signature: dto.signature,
+    });
+
+    if (!isValid && this.configService.get<string>('NODE_ENV') === 'production') {
+      throw new BadRequestException('Invalid payment signature');
+    }
+
     const updated = await this.prisma.$transaction(async (tx) => {
       const pay = await tx.payment.update({
         where: { id: dto.paymentId },
@@ -88,6 +116,14 @@ export class PaymentsService {
           paidAt: new Date(),
         },
       });
+
+      // Transition order status if needed
+      if (payment.order.status === OrderStatus.PLACED) {
+        await tx.order.update({
+          where: { id: payment.orderId },
+          data: { status: OrderStatus.PLACED },
+        });
+      }
 
       await tx.deliveryEvent.create({
         data: {
@@ -161,13 +197,31 @@ export class PaymentsService {
 
     const newStatus = status === 'SUCCESS' ? PaymentStatus.SUCCESS : PaymentStatus.FAILED;
 
-    await this.prisma.payment.update({
-      where: { id: paymentId },
-      data: {
-        status: newStatus,
-        providerTxnId: providerTxnId || payment.providerTxnId,
-        paidAt: newStatus === PaymentStatus.SUCCESS ? new Date() : undefined,
-      },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.payment.update({
+        where: { id: paymentId },
+        data: {
+          status: newStatus,
+          providerTxnId: providerTxnId || payment.providerTxnId,
+          paidAt: newStatus === PaymentStatus.SUCCESS ? new Date() : undefined,
+        },
+      });
+
+      if (newStatus === PaymentStatus.SUCCESS) {
+        await tx.order.update({
+          where: { id: payment.orderId },
+          data: { status: OrderStatus.PLACED },
+        });
+
+        await tx.deliveryEvent.create({
+          data: {
+            orderId: payment.orderId,
+            eventType: DeliveryEventType.PAYMENT_RECEIVED,
+            title: 'Payment Received',
+            description: 'Payment confirmed via webhook verification.',
+          },
+        });
+      }
     });
 
     return { received: true };

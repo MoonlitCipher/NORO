@@ -21,7 +21,7 @@ const BookingContext = createContext(null);
 export function BookingProvider({ children }) {
   const [booking, setBooking] = useState(() => {
     try {
-      const saved = sessionStorage.getItem('nextus_booking');
+      const saved = sessionStorage.getItem('noro_booking') || sessionStorage.getItem('nextus_booking');
       return saved ? JSON.parse(saved) : defaultBooking;
     } catch {
       return defaultBooking;
@@ -30,7 +30,7 @@ export function BookingProvider({ children }) {
 
   useEffect(() => {
     try {
-      sessionStorage.setItem('nextus_booking', JSON.stringify(booking));
+      sessionStorage.setItem('noro_booking', JSON.stringify(booking));
     } catch (e) {
       console.error('Failed to save booking to sessionStorage', e);
     }
@@ -42,6 +42,7 @@ export function BookingProvider({ children }) {
 
   const resetBooking = () => {
     setBooking(defaultBooking);
+    sessionStorage.removeItem('noro_booking');
     sessionStorage.removeItem('nextus_booking');
   };
 

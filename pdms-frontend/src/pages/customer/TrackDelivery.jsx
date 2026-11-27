@@ -10,9 +10,11 @@ import {
   Clock3,
   Loader2,
   Star,
+  Radio,
 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ordersApi } from "../../api/client";
+import { useTrackingSocket } from "../../hooks/useTrackingSocket";
 
 function TrackDelivery() {
   const navigate = useNavigate();
@@ -23,6 +25,8 @@ function TrackDelivery() {
 
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const { connectionStatus, liveLocation } = useTrackingSocket(order?.id || paramId);
 
   useEffect(() => {
     async function loadTracking() {
@@ -150,7 +154,14 @@ function TrackDelivery() {
             <strong>{trackingData.estimatedDurationMins || 18} minutes</strong>
           </div>
 
-          <div className="eta-live">● LIVE</div>
+          <div className="eta-live" style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "11px" }}>
+            <Radio size={14} />
+            {connectionStatus === "connected"
+              ? liveLocation
+                ? `GPS: ${liveLocation.latitude.toFixed(4)}, ${liveLocation.longitude.toFixed(4)}`
+                : "LIVE TRACKING"
+              : "CONNECTING..."}
+          </div>
         </section>
 
         {/* DELIVERY PARTNER */}

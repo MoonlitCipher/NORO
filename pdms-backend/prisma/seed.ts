@@ -4,7 +4,7 @@ import * as bcrypt from 'bcrypt';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('Seeding Nextus PDMS database...');
+  console.log('Seeding NORO PDMS database...');
 
   const passwordHash = await bcrypt.hash('Nextus@123', 10);
   const adminPasswordHash = await bcrypt.hash('Admin@123456', 10);
@@ -97,7 +97,7 @@ async function main() {
     where: { phone: '9876500000' },
     update: {},
     create: {
-      name: 'Admin Nextus',
+      name: 'Admin NORO',
       email: 'admin@nextus.com',
       phone: '9876500000',
       passwordHash: adminPasswordHash,

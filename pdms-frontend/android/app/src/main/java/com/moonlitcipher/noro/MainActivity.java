@@ -1,4 +1,4 @@
-package com.nextus.pdms;
+package com.moonlitcipher.noro;
 
 import com.getcapacitor.BridgeActivity;
 

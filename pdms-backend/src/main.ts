@@ -39,7 +39,7 @@ async function bootstrap() {
 
   // Swagger OpenAPI Documentation
   const config = new DocumentBuilder()
-    .setTitle('Nextus PDMS API')
+    .setTitle('NORO PDMS API')
     .setDescription(
       'Parcel Delivery Management System API for Customers, Delivery Partners, and Administrators',
     )
@@ -54,8 +54,8 @@ async function bootstrap() {
     },
   });
 
-  await app.listen(port);
-  logger.log(`🚀 Nextus PDMS Backend running on http://localhost:${port}/${apiPrefix.replace(/^\//, '')}`);
+  await app.listen(port, '0.0.0.0');
+  logger.log(`🚀 NORO PDMS Backend running on http://localhost:${port}/${apiPrefix.replace(/^\//, '')}`);
   logger.log(`📖 Swagger API documentation available at http://localhost:${port}/api/docs`);
 }
 

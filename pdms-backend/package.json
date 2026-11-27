@@ -1,8 +1,8 @@
 {
   "name": "pdms-backend",
   "version": "1.0.0",
-  "description": "Nextus - Parcel Delivery Management System Backend",
-  "author": "Nextus Team",
+  "description": "NORO - Parcel Delivery Management System Backend",
+  "author": "MoonlitCipher",
   "private": true,
   "license": "UNLICENSED",
   "scripts": {

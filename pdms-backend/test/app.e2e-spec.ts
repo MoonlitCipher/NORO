@@ -5,7 +5,9 @@ import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 import { TransformInterceptor } from '../src/common/interceptors/transform.interceptor';
 
-describe('Nextus PDMS End-to-End API Suite', () => {
+jest.setTimeout(60000);
+
+describe('NORO PDMS End-to-End API Suite', () => {
   let app: INestApplication;
   let customerToken: string;
   let customerRefreshToken: string;

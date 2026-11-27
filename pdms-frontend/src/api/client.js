@@ -6,22 +6,31 @@ class ApiClient {
   }
 
   getToken() {
-    return localStorage.getItem('nextus_access_token');
+    return localStorage.getItem('noro_access_token') || localStorage.getItem('nextus_access_token');
   }
 
   setTokens(accessToken, refreshToken) {
-    if (accessToken) localStorage.setItem('nextus_access_token', accessToken);
-    if (refreshToken) localStorage.setItem('nextus_refresh_token', refreshToken);
+    if (accessToken) {
+      localStorage.setItem('noro_access_token', accessToken);
+      localStorage.setItem('nextus_access_token', accessToken);
+    }
+    if (refreshToken) {
+      localStorage.setItem('noro_refresh_token', refreshToken);
+      localStorage.setItem('nextus_refresh_token', refreshToken);
+    }
   }
 
   clearTokens() {
+    localStorage.removeItem('noro_access_token');
+    localStorage.removeItem('noro_refresh_token');
+    localStorage.removeItem('noro_user');
     localStorage.removeItem('nextus_access_token');
     localStorage.removeItem('nextus_refresh_token');
     localStorage.removeItem('nextus_user');
   }
 
   getUser() {
-    const userStr = localStorage.getItem('nextus_user');
+    const userStr = localStorage.getItem('noro_user') || localStorage.getItem('nextus_user');
     try {
       return userStr ? JSON.parse(userStr) : null;
     } catch {
@@ -30,7 +39,10 @@ class ApiClient {
   }
 
   setUser(user) {
-    if (user) localStorage.setItem('nextus_user', JSON.stringify(user));
+    if (user) {
+      localStorage.setItem('noro_user', JSON.stringify(user));
+      localStorage.setItem('nextus_user', JSON.stringify(user));
+    }
   }
 
   async request(endpoint, options = {}) {
@@ -78,7 +90,7 @@ class ApiClient {
   }
 
   async refreshToken() {
-    const refreshToken = localStorage.getItem('nextus_refresh_token');
+    const refreshToken = localStorage.getItem('noro_refresh_token') || localStorage.getItem('nextus_refresh_token');
     if (!refreshToken) return false;
 
     try {

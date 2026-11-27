@@ -59,7 +59,7 @@ function Earnings() {
         </button>
         <div>
           <h1>Earnings & Wallet</h1>
-          <p>Nextus Partner Commission</p>
+          <p>NORO Partner Commission</p>
         </div>
       </header>
 

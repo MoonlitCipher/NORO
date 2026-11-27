@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { DeliverySpeed, VehicleType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { QuoteDto } from './dto/quote.dto';
@@ -19,7 +20,43 @@ export interface FareCalculationResult {
 
 @Injectable()
 export class PricingService {
-  constructor(private prisma: PrismaService) {}
+  private readonly logger = new Logger(PricingService.name);
+
+  constructor(
+    private prisma: PrismaService,
+    private configService: ConfigService,
+  ) {}
+
+  async calculateDrivingDistance(
+    lat1: number,
+    lon1: number,
+    lat2: number,
+    lon2: number,
+  ): Promise<{ distanceKm: number; durationMins: number }> {
+    const apiKey = this.configService.get<string>('GOOGLE_MAPS_SERVER_API_KEY');
+
+    if (apiKey && !apiKey.includes('Placeholder')) {
+      try {
+        const url = `https://maps.googleapis.com/maps/api/distancematrix/json?origins=${lat1},${lon1}&destinations=${lat2},${lon2}&mode=driving&key=${apiKey}`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const data = (await res.json()) as any;
+          const element = data?.rows?.[0]?.elements?.[0];
+          if (element?.status === 'OK') {
+            const distanceKm = Math.max(1.0, Math.round((element.distance.value / 1000) * 10) / 10);
+            const durationMins = Math.ceil(element.duration.value / 60);
+            return { distanceKm, durationMins };
+          }
+        }
+      } catch (err: any) {
+        this.logger.warn(`Google Maps Distance Matrix request failed: ${err.message}, using Haversine`);
+      }
+    }
+
+    const distanceKm = this.calculateHaversineDistance(lat1, lon1, lat2, lon2);
+    const durationMins = Math.ceil(distanceKm * 4 + 5);
+    return { distanceKm, durationMins };
+  }
 
   calculateHaversineDistance(
     lat1: number,
@@ -88,12 +125,13 @@ export class PricingService {
         dto.dropLng &&
         (dto.pickupLat !== dto.dropLat || dto.pickupLng !== dto.dropLng)
       ) {
-        distanceKm = this.calculateHaversineDistance(
+        const route = await this.calculateDrivingDistance(
           dto.pickupLat,
           dto.pickupLng,
           dto.dropLat,
           dto.dropLng,
         );
+        distanceKm = route.distanceKm;
       } else {
         distanceKm = 3.5; // realistic default distance in km
       }

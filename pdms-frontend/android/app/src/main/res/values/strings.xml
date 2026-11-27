@@ -1,7 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Nextus</string>
-    <string name="title_activity_main">Nextus</string>
-    <string name="package_name">com.nextus.pdms</string>
-    <string name="custom_url_scheme">com.nextus.pdms</string>
+    <string name="app_name">NORO</string>
+    <string name="title_activity_main">NORO</string>
+    <string name="package_name">com.moonlitcipher.noro</string>
+    <string name="custom_url_scheme">com.moonlitcipher.noro</string>
+    <string name="google_maps_key">YOUR_GOOGLE_MAPS_API_KEY</string>
 </resources>

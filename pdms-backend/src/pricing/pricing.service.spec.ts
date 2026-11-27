@@ -23,7 +23,10 @@ describe('PricingService', () => {
         findFirst: jest.fn(),
       },
     };
-    service = new PricingService(mockPrisma);
+    const mockConfig: any = {
+      get: jest.fn().mockReturnValue(null),
+    };
+    service = new PricingService(mockPrisma, mockConfig);
   });
 
   it('calculates Haversine distance correctly between two points', () => {

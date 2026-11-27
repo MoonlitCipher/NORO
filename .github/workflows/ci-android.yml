@@ -1,4 +1,4 @@
-name: Android app
+name: Android CI
 
 on:
   workflow_dispatch:
@@ -11,11 +11,11 @@ on:
     branches: [main, master]
     paths:
       - "pdms-frontend/**"
-      - ".github/workflows/android.yml"
+      - ".github/workflows/ci-android.yml"
   pull_request:
     paths:
       - "pdms-frontend/**"
-      - ".github/workflows/android.yml"
+      - ".github/workflows/ci-android.yml"
 
 permissions:
   contents: read
@@ -27,7 +27,7 @@ jobs:
       run:
         working-directory: pdms-frontend
     env:
-      VITE_API_BASE_URL: ${{ inputs.api_base_url || vars.NEXTUS_API_BASE_URL || 'http://10.0.2.2:3000/api/v1' }}
+      VITE_API_BASE_URL: ${{ inputs.api_base_url || vars.NORO_API_BASE_URL || 'http://10.0.2.2:3000/api/v1' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 20
           cache: npm
           cache-dependency-path: pdms-frontend/package-lock.json
 
@@ -58,7 +58,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: nextus-android-debug
+          name: noro-android-debug
           path: pdms-frontend/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 14

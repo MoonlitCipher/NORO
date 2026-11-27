@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useBooking } from "../../context/BookingContext";
+import GoogleMapPicker from "../../components/maps/GoogleMapPicker";
 
 function BookDelivery() {
   const navigate = useNavigate();
@@ -93,6 +94,17 @@ function BookDelivery() {
                 onChange={(e) => updateBooking({ dropAddress: e.target.value })}
               />
             </div>
+          </div>
+
+          {/* GOOGLE MAPS PLATFORM INTERACTIVE ROUTING */}
+          <div style={{ marginTop: "16px" }}>
+            <GoogleMapPicker
+              pickupLocation={{ lat: booking.pickupLat || 8.1883, lng: booking.pickupLng || 77.4119 }}
+              dropLocation={{ lat: booking.dropLat || 8.1772, lng: booking.dropLng || 77.4331 }}
+              onPickupChange={(loc) => updateBooking({ pickupAddress: loc.address, pickupLat: loc.lat, pickupLng: loc.lng })}
+              onDropChange={(loc) => updateBooking({ dropAddress: loc.address, dropLat: loc.lat, dropLng: loc.lng })}
+              onRouteCalculated={(route) => updateBooking({ distanceKm: route.distanceKm, estimatedDurationMins: route.durationMins })}
+            />
           </div>
         </section>
 

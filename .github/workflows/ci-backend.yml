@@ -1,0 +1,80 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main, master, develop]
+    paths:
+      - "pdms-backend/**"
+      - ".github/workflows/ci-backend.yml"
+  pull_request:
+    branches: [main, master, develop]
+    paths:
+      - "pdms-backend/**"
+      - ".github/workflows/ci-backend.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pdms-backend
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: nextus
+          POSTGRES_PASSWORD: nextus_secret
+          POSTGRES_DB: nextus_pdms
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      NODE_ENV: test
+      PORT: 3000
+      DATABASE_URL: postgresql://nextus:nextus_secret@localhost:5432/nextus_pdms?schema=public
+      JWT_SECRET: test_jwt_access_secret_key_minimum_32_characters_12345
+      JWT_REFRESH_SECRET: test_jwt_refresh_secret_key_minimum_32_characters_67890
+      PAYMENT_WEBHOOK_SECRET: test_webhook_secret_key
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: pdms-backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema and generate client
+        run: |
+          npx prisma validate
+          npx prisma generate
+
+      - name: Deploy Prisma database migrations
+        run: npx prisma migrate deploy
+
+      - name: Run unit tests
+        run: npm run test
+
+      - name: Run end-to-end integration tests
+        run: npm run test:e2e
+
+      - name: Build NestJS production artifact
+        run: npm run build
+
+      - name: Verify Docker build
+        run: docker build -t noro-backend:ci .

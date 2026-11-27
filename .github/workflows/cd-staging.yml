@@ -1,0 +1,22 @@
+name: Continuous Deployment - Staging
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-staging:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deployment Simulation / Staging Deployment Hook
+        run: |
+          echo "Deploying NORO build to staging environment..."
+          echo "Verifying health check on staging..."

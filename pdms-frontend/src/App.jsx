@@ -13,6 +13,17 @@ import { CustomerProvider } from "./customer/CustomerContext";
 // Landing
 import Landing from "./pages/landing/Landing";
 
+// Public Informational Pages
+import {
+  AboutPage,
+  ServicesPage,
+  HowItWorksPage,
+  ContactPage,
+  FaqPage,
+  TermsPage,
+  PrivacyPage,
+} from "./pages/public/PublicPages";
+
 // Customer Auth & Flow
 import CustomerLogin from "./pages/auth/CustomerLogin";
 import CustomerRegister from "./pages/auth/CustomerRegister";
@@ -75,8 +86,15 @@ export default function App() {
             <Backdrop />
 
             <Routes>
-              {/* Landing */}
+              {/* Landing & Public Routes */}
               <Route path="/" element={<Landing />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/services" element={<ServicesPage />} />
+              <Route path="/how-it-works" element={<HowItWorksPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/faq" element={<FaqPage />} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
 
               {/* Customer Routes */}
               <Route path="/customer/login" element={<CustomerLogin />} />
