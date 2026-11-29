@@ -10,9 +10,8 @@ import { AuthProvider } from "./context/AuthContext";
 import { BookingProvider } from "./context/BookingContext";
 import { CustomerProvider } from "./customer/CustomerContext";
 
-// Landing
-import Landing from "./pages/landing/Landing";
-
+// Comingsoon page
+import ComingSoon from "./pages/landing/ComingSoon";
 // Public Informational Pages
 import {
   AboutPage,
@@ -87,7 +86,7 @@ export default function App() {
 
             <Routes>
               {/* Landing & Public Routes */}
-              <Route path="/" element={<Landing />} />
+              <Route path="/" element={<ComingSoon />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/services" element={<ServicesPage />} />
               <Route path="/how-it-works" element={<HowItWorksPage />} />
