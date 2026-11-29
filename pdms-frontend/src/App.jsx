@@ -81,7 +81,7 @@ export default function App() {
     <AuthProvider>
       <BookingProvider>
         <CustomerProvider>
-          <BrowserRouter>
+          <BrowserRouter basename={import.meta.env.BASE_URL}>
             <Backdrop />
 
             <Routes>
