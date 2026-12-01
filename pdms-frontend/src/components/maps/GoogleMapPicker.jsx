@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { MapPin, Navigation, Compass, AlertTriangle, Loader2 } from 'lucide-react';
 
 const GOOGLE_MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
+const DEFAULT_CENTER = { lat: 8.1883, lng: 77.4119 };
 
 function createMapPinDataUrl(fillColor) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="42" viewBox="0 0 32 42"><path d="M16 1C8.27 1 2 7.27 2 15c0 10.5 14 25.5 14 25.5S30 25.5 30 15C30 7.27 23.73 1 16 1z" fill="${fillColor}" stroke="#171717" stroke-width="2"/><circle cx="16" cy="15" r="5.5" fill="#ffffff"/></svg>`;
@@ -40,8 +41,88 @@ export function GoogleMapPicker({
   const [mapsApiLoaded, setMapsApiLoaded] = useState(false);
   const [apiError, setApiError] = useState(null);
 
-  // Default center: India (Nagercoil / Tamil Nadu coordinates matching demo accounts)
-  const defaultCenter = { lat: 8.1883, lng: 77.4119 };
+  const activeModeRef = useRef(activeSelectionMode);
+  const onPickupChangeRef = useRef(onPickupChange);
+  const onDropChangeRef = useRef(onDropChange);
+  const initialCenterRef = useRef(
+    pickupLocation?.lat
+      ? { lat: pickupLocation.lat, lng: pickupLocation.lng }
+      : DEFAULT_CENTER
+  );
+
+  useEffect(() => {
+    activeModeRef.current = activeSelectionMode;
+    onPickupChangeRef.current = onPickupChange;
+    onDropChangeRef.current = onDropChange;
+  }, [activeSelectionMode, onPickupChange, onDropChange]);
+
+  // Handle Pickup Marker
+  const handleSelectPickup = useCallback((lat, lng, address) => {
+    onPickupChangeRef.current({
+      lat,
+      lng,
+      address: address || `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+    });
+
+    if (mapInstanceRef.current && window.google?.maps) {
+      if (!pickupMarkerRef.current) {
+        const marker = new window.google.maps.Marker({
+          position: { lat, lng },
+          map: mapInstanceRef.current,
+          title: 'Pickup Location',
+          icon: PICKUP_PIN_ICON,
+          draggable: true,
+        });
+        pickupMarkerRef.current = marker;
+
+        marker.addListener('dragend', (e) => {
+          const nextLat = e.latLng.lat();
+          const nextLng = e.latLng.lng();
+          onPickupChangeRef.current({
+            lat: nextLat,
+            lng: nextLng,
+            address: `${nextLat.toFixed(4)}, ${nextLng.toFixed(4)}`,
+          });
+        });
+      } else {
+        pickupMarkerRef.current.setPosition({ lat, lng });
+      }
+    }
+  }, []);
+
+  // Handle Drop Marker
+  const handleSelectDrop = useCallback((lat, lng, address) => {
+    onDropChangeRef.current({
+      lat,
+      lng,
+      address: address || `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+    });
+
+    if (mapInstanceRef.current && window.google?.maps) {
+      if (!dropMarkerRef.current) {
+        const marker = new window.google.maps.Marker({
+          position: { lat, lng },
+          map: mapInstanceRef.current,
+          title: 'Destination Location',
+          icon: DROP_PIN_ICON,
+          draggable: true,
+        });
+        dropMarkerRef.current = marker;
+
+        marker.addListener('dragend', (e) => {
+          const nextLat = e.latLng.lat();
+          const nextLng = e.latLng.lng();
+          onDropChangeRef.current({
+            lat: nextLat,
+            lng: nextLng,
+            address: `${nextLat.toFixed(4)}, ${nextLng.toFixed(4)}`,
+          });
+        });
+      } else {
+        dropMarkerRef.current.setPosition({ lat, lng });
+      }
+    }
+  }, []);
 
   // Load Google Maps JavaScript API script dynamically
   useEffect(() => {
@@ -82,7 +163,7 @@ export function GoogleMapPicker({
 
     try {
       const map = new window.google.maps.Map(mapContainerRef.current, {
-        center: pickupLocation?.lat ? { lat: pickupLocation.lat, lng: pickupLocation.lng } : defaultCenter,
+        center: initialCenterRef.current,
         zoom: 14,
         mapTypeControl: false,
         fullscreenControl: false,
@@ -108,7 +189,7 @@ export function GoogleMapPicker({
         const lat = e.latLng.lat();
         const lng = e.latLng.lng();
 
-        if (activeSelectionMode === 'pickup') {
+        if (activeModeRef.current === 'pickup') {
           handleSelectPickup(lat, lng);
         } else {
           handleSelectDrop(lat, lng);
@@ -118,61 +199,7 @@ export function GoogleMapPicker({
       console.warn('Google Maps initialization error', e);
       setApiError('Failed to initialize Google Maps view');
     }
-  }, [mapsApiLoaded, activeSelectionMode]);
-
-  // Handle Pickup Marker
-  const handleSelectPickup = useCallback((lat, lng, address) => {
-    onPickupChange({
-      lat,
-      lng,
-      address: address || `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
-    });
-
-    if (mapInstanceRef.current && window.google?.maps) {
-      if (!pickupMarkerRef.current) {
-        pickupMarkerRef.current = new window.google.maps.Marker({
-          position: { lat, lng },
-          map: mapInstanceRef.current,
-          title: 'Pickup Location',
-          icon: PICKUP_PIN_ICON,
-          draggable: true,
-        });
-
-        pickupMarkerRef.current.addListener('dragend', (e) => {
-          handleSelectPickup(e.latLng.lat(), e.latLng.lng());
-        });
-      } else {
-        pickupMarkerRef.current.setPosition({ lat, lng });
-      }
-    }
-  }, [onPickupChange]);
-
-  // Handle Drop Marker
-  const handleSelectDrop = useCallback((lat, lng, address) => {
-    onDropChange({
-      lat,
-      lng,
-      address: address || `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
-    });
-
-    if (mapInstanceRef.current && window.google?.maps) {
-      if (!dropMarkerRef.current) {
-        dropMarkerRef.current = new window.google.maps.Marker({
-          position: { lat, lng },
-          map: mapInstanceRef.current,
-          title: 'Destination Location',
-          icon: DROP_PIN_ICON,
-          draggable: true,
-        });
-
-        dropMarkerRef.current.addListener('dragend', (e) => {
-          handleSelectDrop(e.latLng.lat(), e.latLng.lng());
-        });
-      } else {
-        dropMarkerRef.current.setPosition({ lat, lng });
-      }
-    }
-  }, [onDropChange]);
+  }, [mapsApiLoaded, handleSelectPickup, handleSelectDrop]);
 
   // Route calculation
   useEffect(() => {
@@ -239,11 +266,13 @@ export function GoogleMapPicker({
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: '8px',
         padding: '10px 14px',
         background: '#1c1c1c',
         borderBottom: '1px solid #2a2a2a'
       }}>
-        <div style={{ display: 'flex', gap: '8px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
           <button
             type="button"
             onClick={() => setActiveSelectionMode('pickup')}
@@ -334,14 +363,21 @@ export function GoogleMapPicker({
 
         {!loading && !mapsApiLoaded && (
           <div style={{ padding: '20px', textAlign: 'center', color: '#ccc' }}>
-            <Compass size={32} color="#ffd21f" style={{ marginBottom: '8px' }} />
+            {apiError ? (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#fca5a5', fontSize: '12px', marginBottom: '8px' }}>
+                <AlertTriangle size={15} />
+                <span>{apiError}</span>
+              </div>
+            ) : (
+              <Compass size={32} color="#ffd21f" style={{ marginBottom: '8px' }} />
+            )}
             <p style={{ margin: '0 0 4px', fontSize: '14px', fontWeight: '600' }}>Google Maps Interactive Routing</p>
             <p style={{ margin: 0, fontSize: '12px', color: '#777' }}>
               Set <code style={{ color: '#ffd21f' }}>VITE_GOOGLE_MAPS_API_KEY</code> for live Google Maps tiles.
             </p>
-            <div style={{ marginTop: '12px', display: 'flex', justifyContent: 'center', gap: '16px', fontSize: '11px' }}>
-              <span style={{ color: '#ffd21f' }}>🟢 Pickup: {pickupLocation?.lat ? `${pickupLocation.lat.toFixed(3)}, ${pickupLocation.lng.toFixed(3)}` : 'Set via route'}</span>
-              <span style={{ color: '#ed1c24' }}>🔴 Drop: {dropLocation?.lat ? `${dropLocation.lat.toFixed(3)}, ${dropLocation.lng.toFixed(3)}` : 'Set via route'}</span>
+            <div style={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '16px', fontSize: '11px' }}>
+              <span style={{ color: '#ffd21f' }}>Pickup: {pickupLocation?.lat ? `${pickupLocation.lat.toFixed(3)}, ${pickupLocation.lng.toFixed(3)}` : 'Set via route'}</span>
+              <span style={{ color: '#ed1c24' }}>Drop: {dropLocation?.lat ? `${dropLocation.lat.toFixed(3)}, ${dropLocation.lng.toFixed(3)}` : 'Set via route'}</span>
             </div>
           </div>
         )}

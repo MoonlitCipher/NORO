@@ -36,7 +36,7 @@ function OrderDetails() {
 
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [_error, setError] = useState("");
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
 

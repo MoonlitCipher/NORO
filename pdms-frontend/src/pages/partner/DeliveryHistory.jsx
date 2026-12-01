@@ -1,10 +1,6 @@
 import { useState, useEffect } from "react";
 import {
   ArrowLeft,
-  Truck,
-  CheckCircle,
-  XCircle,
-  Clock,
   Loader2,
   Package,
 } from "lucide-react";

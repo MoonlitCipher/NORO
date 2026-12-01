@@ -2,13 +2,10 @@ import { useState, useEffect } from "react";
 import {
   ArrowLeft,
   Truck,
-  MapPin,
   Phone,
   Package,
   CheckCircle,
-  Clock3,
   Loader2,
-  Camera,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { partnerApi } from "../../api/client";
