@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import noroScooterEmblemImg from "./theme/noro-scooter-emblem.svg";
 
 /**
  * NORO — Minimalist Mountain Skyline & Scooty Delivery Backdrop
@@ -50,151 +51,6 @@ const C = {
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-
-/**
- * Crimson zooming delivery-scooter emblem pinned in the top-left corner,
- * rendered as clean transparent-cutout vector art matching Pin 706924472750265762.
- */
-function drawCornerMascot(ctx, x, y, sc, t) {
-  const emblemRed = "#C12127";
-  const labelInk = "#1E222B";
-  const streakPulse = 0.84 + 0.16 * Math.sin(t * 4.5);
-
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(sc, sc);
-
-  // Tapering aerodynamic speed lines streaming off to the top-left
-  ctx.save();
-  ctx.fillStyle = emblemRed;
-  ctx.globalAlpha = streakPulse;
-  const streaks = [
-    [[-108, -28], [-2, -62], [-3, -59.5]],
-    [[-130, -2], [-22, -32], [-21, -29.2]],
-    [[-64, -18], [-20, -28], [-19.5, -26]],
-  ];
-  for (const pts of streaks) {
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    ctx.lineTo(pts[1][0], pts[1][1]);
-    ctx.lineTo(pts[2][0], pts[2][1]);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
-
-  // Tilted wheelie frame (-12.5deg upward right) for box, chassis & wheels
-  ctx.save();
-  ctx.rotate(-0.218);
-
-  ctx.fillStyle = emblemRed;
-
-  // Detached top cargo box lid bar + main rear delivery crate
-  ctx.beginPath();
-  ctx.roundRect(-84, -30, 62, 6.5, 1.5);
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.roundRect(-82, -21, 58, 39, 2);
-  ctx.fill();
-
-  // Rear wheel ring (seamlessly tucked under rear tail cowl with clean transparent hub cutout)
-  ctx.beginPath();
-  ctx.moveTo(-48, 22);
-  ctx.lineTo(-42, 46);
-  ctx.lineTo(-10, 46);
-  ctx.arc(-26, 46, 16.5, 0, TAU, false);
-  ctx.arc(-26, 46, 6.5, 0, TAU, true);
-  ctx.fill("evenodd");
-
-  // Scooter main body: rear tail, floorboard, front leg-shield, handlebar bulb & fender
-  ctx.beginPath();
-  ctx.moveTo(-54, 22);
-  ctx.quadraticCurveTo(-48, 34, -52, 45);
-  ctx.quadraticCurveTo(-24, 46, 8, 45);
-  ctx.lineTo(44, 44);
-  ctx.quadraticCurveTo(50, 44, 49, 36);
-  ctx.quadraticCurveTo(46, 12, 34, -6);
-  ctx.quadraticCurveTo(45, -8, 46, -14);
-  ctx.quadraticCurveTo(45, -21, 35, -20);
-  ctx.lineTo(25, -18);
-  ctx.quadraticCurveTo(22, -13, 28, -9);
-  ctx.quadraticCurveTo(36, 10, 32, 30);
-  ctx.quadraticCurveTo(20, 37, -12, 37);
-  ctx.lineTo(-18, 22);
-  ctx.closePath();
-  ctx.fill();
-
-  // Curved front fender over lifted front wheel
-  ctx.beginPath();
-  ctx.arc(68, 42, 23.5, -Math.PI * 0.88, -Math.PI * 0.16);
-  ctx.arc(68, 42, 18.5, -Math.PI * 0.16, -Math.PI * 0.88, true);
-  ctx.closePath();
-  ctx.fill();
-
-  // Front wheel ring (clean transparent hub cutout)
-  ctx.beginPath();
-  ctx.arc(68, 42, 16.5, 0, TAU, false);
-  ctx.arc(68, 42, 6.8, 0, TAU, true);
-  ctx.fill("evenodd");
-
-  // Subtle rider seat bump + rider legs reaching floorboard cleanly
-  ctx.beginPath();
-  ctx.moveTo(-22, 22);
-  ctx.quadraticCurveTo(-18, 14, -6, 15);
-  ctx.lineTo(-2, 24);
-  ctx.closePath();
-  ctx.fill();
-
-  // Front & back legs inside scooter bay (crisp separation cut from chest/seat)
-  ctx.beginPath();
-  ctx.moveTo(4, 15);
-  ctx.lineTo(20, 14);
-  ctx.quadraticCurveTo(24, 14, 24, 20);
-  ctx.lineTo(22, 40);
-  ctx.lineTo(17, 40);
-  ctx.lineTo(17, 21);
-  ctx.lineTo(10, 22);
-  ctx.lineTo(6, 40);
-  ctx.lineTo(1, 40);
-  ctx.closePath();
-  ctx.fill();
-
-  // Rider torso + windblown coat tails leaning forward cleanly to grip handlebar (30, -16)
-  ctx.beginPath();
-  ctx.moveTo(-24, 6);
-  ctx.quadraticCurveTo(-14, -8, -4, -22);
-  ctx.quadraticCurveTo(4, -28, 12, -23);
-  ctx.lineTo(20, -18);
-  ctx.lineTo(31, -17);
-  ctx.quadraticCurveTo(34, -15, 31, -12);
-  ctx.lineTo(18, -11);
-  ctx.lineTo(6, 12);
-  ctx.quadraticCurveTo(-6, 14, -12, 6);
-  ctx.quadraticCurveTo(-20, 10, -24, 6);
-  ctx.closePath();
-  ctx.fill();
-
-  // Sculpted helmeted rider head (clean gap above collar)
-  ctx.beginPath();
-  ctx.moveTo(4, -30);
-  ctx.bezierCurveTo(-4, -44, 0, -64, 18, -64);
-  ctx.bezierCurveTo(32, -64, 38, -50, 34, -38);
-  ctx.quadraticCurveTo(31, -29, 24, -27);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.restore();
-
-  // Crisp subtle NORO DELIVERY caption anchored neatly below emblem
-  ctx.fillStyle = labelInk;
-  ctx.font = "900 12px Arial, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "top";
-  ctx.fillText("NORO DELIVERY", 0, 66);
-
-  ctx.restore();
-}
 
 /** Flat modern cloud silhouette like the reference UI animation. */
 function drawCloud(ctx, x, y, sc) {
@@ -800,10 +656,6 @@ export default function ParticleBackground() {
         drawLocationPin(ctx, w * pin.xr, h * (0.82 + pin.hrOff), sc * 0.9, t, pin.phase);
       }
 
-      // Top-left zooming NORO delivery scooter emblem
-      const mascotSc = clamp(Math.min(w, h) / 1080, 0.42, 0.82);
-      drawCornerMascot(ctx, 18 + 132 * mascotSc, 20 + 68 * mascotSc, mascotSc, t);
-
       // Advance kick-scooter horizontally across mountain & compute exact two-wheel surface fit
       progress = (progress + dt / CROSS_DURATION) % 1;
       const span = w + 240 * sc;
@@ -976,11 +828,19 @@ export default function ParticleBackground() {
   }, []);
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="particle-bg"
-      aria-hidden="true"
-      style={{ background: C.sky }}
-    />
+    <>
+      <canvas
+        ref={canvasRef}
+        className="particle-bg"
+        aria-hidden="true"
+        style={{ background: C.sky }}
+      />
+      <img
+        src={noroScooterEmblemImg}
+        alt=""
+        aria-hidden="true"
+        className="particle-corner-emblem"
+      />
+    </>
   );
 }

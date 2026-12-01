@@ -14,6 +14,13 @@
   display: none;
 }
 
+.admin-dashboard__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
 .admin-dashboard__header h1 {
   color: #171717;
   font-size: clamp(24px, 3vw, 30px);

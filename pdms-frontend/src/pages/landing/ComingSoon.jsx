@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
+import landingHeroVideo from "../../components/theme/landing-hero.mp4";
+import landingPosterImg from "../../components/theme/landing-poster.webp";
+import noroLogoImg from "../../components/theme/noro-logo.png";
 import "./Landing.css";
 
-const VIDEO_SRC =
-  "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260912_104036_bd6924f6-3c8e-417e-8465-6d03c8c2e9e6.mp4";
-
-const POSTER_SRC =
-  "https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/82e7eb75-c65f-490a-99b5-f3d1cad54200.webp";
+const VIDEO_SRC = landingHeroVideo;
+const POSTER_SRC = landingPosterImg;
 
 function ComingSoon() {
   const rootRef = useRef(null);
@@ -175,7 +175,7 @@ function ComingSoon() {
 
       <header className="lp-nav">
         <div className="lp-logo">
-          <img src={`${import.meta.env.BASE_URL}NORO.png`} alt="NORO — Delivery made easy" />
+          <img src={noroLogoImg} alt="NORO — Delivery made easy" />
         </div>
       </header>
 

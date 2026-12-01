@@ -7,6 +7,8 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import ForgotPasswordModal from "../../components/ForgotPasswordModal";
 
 function CustomerLogin() {
   const navigate = useNavigate();
@@ -16,6 +18,7 @@ function CustomerLogin() {
   const [password, setPassword] = useState("Nextus@123");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -36,7 +39,7 @@ function CustomerLogin() {
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-logo">
-          <img src="/NORO.png" alt="NORO" />
+          <NoroHomeLogo className="auth-logo-btn" />
         </div>
 
         <h1>Welcome to NORO</h1>
@@ -87,7 +90,7 @@ function CustomerLogin() {
           </div>
 
           <div className="forgot-row">
-            <button type="button" onClick={() => alert("Please contact support to reset your password.")}>
+            <button type="button" onClick={() => setForgotOpen(true)}>
               Forgot Password?
             </button>
           </div>
@@ -109,6 +112,13 @@ function CustomerLogin() {
           </button>
         </p>
       </div>
+
+      <ForgotPasswordModal
+        isOpen={forgotOpen}
+        onClose={() => setForgotOpen(false)}
+        defaultIdentifier={phone}
+        portalName="Customer Account"
+      />
     </div>
   );
 }

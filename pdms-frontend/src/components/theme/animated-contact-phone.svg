@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="none">
+  <style>
+    @keyframes phoneWiggle {
+      0%, 62%, 100% { transform: rotate(0deg); }
+      10% { transform: rotate(-11deg); }
+      20% { transform: rotate(10deg); }
+      30% { transform: rotate(-8deg); }
+      40% { transform: rotate(6deg); }
+    }
+    @keyframes phonePulse {
+      0%, 10%, 55%, 100% { opacity: 0; transform: scale(0.8); }
+      22%, 40% { opacity: 1; transform: scale(1.05); }
+    }
+    .phone-handset { animation: phoneWiggle 2.8s ease-in-out infinite; transform-origin: 20px 24px; }
+    .phone-arc-1 { animation: phonePulse 2.8s ease-in-out infinite; transform-origin: 26px 18px; }
+    .phone-arc-2 { animation: phonePulse 2.8s ease-in-out infinite 0.14s; transform-origin: 26px 18px; }
+    @media (prefers-reduced-motion: reduce) {
+      .phone-handset, .phone-arc-1, .phone-arc-2 { animation: none; }
+    }
+  </style>
+
+  <path class="phone-arc-1" d="M27 12 A8 8 0 0 1 33 18" stroke="#D4030B" stroke-width="2.2" stroke-linecap="round" />
+  <path class="phone-arc-2" d="M28 7.5 A13 13 0 0 1 37.5 17" stroke="#D4030B" stroke-width="2.2" stroke-linecap="round" />
+  <path class="phone-handset" d="M13 11.5 C11.5 11.5 10.5 12.6 10.5 14.2 C10.5 25 19 33.5 29.8 33.5 C31.4 33.5 32.5 32.5 32.5 31 L32.5 26.8 C32.5 25.5 31.6 24.4 30.2 24.1 L26.2 23.2 C25 22.9 23.8 23.4 23.1 24.4 L21.7 26.2 C18.8 24.6 17.4 23.2 15.8 20.3 L17.6 18.9 C18.6 18.2 19.1 17 18.8 15.8 L17.9 11.8 C17.6 10.4 16.5 9.5 15.2 9.5 Z" fill="#FDE10F" stroke="#1C1B1E" stroke-width="2" stroke-linejoin="round" />
+</svg>

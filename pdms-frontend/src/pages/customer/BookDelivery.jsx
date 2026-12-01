@@ -10,6 +10,8 @@ import { useNavigate } from "react-router-dom";
 import { useBooking } from "../../context/BookingContext";
 import GoogleMapPicker from "../../components/maps/GoogleMapPicker";
 import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function BookDelivery() {
   const navigate = useNavigate();
@@ -30,6 +32,7 @@ function BookDelivery() {
           <h1>Book Delivery</h1>
           <p>Send your parcel quickly and safely</p>
         </div>
+        <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="form-page">
@@ -187,6 +190,7 @@ function BookDelivery() {
           <ChevronRight size={20} />
         </button>
       </main>
+      <PageHelpButton />
     </div>
   );
 }

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <style>
+    @keyframes parcelHop {
+      0%, 100% { transform: translateY(0) scaleY(1); }
+      45% { transform: translateY(-3.5px) scaleY(1.03); }
+      75% { transform: translateY(1px) scaleY(0.97); }
+    }
+    @keyframes parcelBlink {
+      0%, 45%, 50%, 95%, 100% { transform: scaleY(1); }
+      47.5%, 97.5% { transform: scaleY(0.15); }
+    }
+    @keyframes shadowPulse {
+      0%, 100% { transform: scaleX(1); opacity: 0.16; }
+      45% { transform: scaleX(0.84); opacity: 0.1; }
+    }
+    .parcel-body { animation: parcelHop 2.1s ease-in-out infinite; transform-origin: 32px 54px; }
+    .parcel-eyes { animation: parcelBlink 3.8s ease-in-out infinite; transform-origin: 30px 36px; }
+    .parcel-shadow { animation: shadowPulse 2.1s ease-in-out infinite; transform-origin: 32px 56px; }
+    @media (prefers-reduced-motion: reduce) {
+      .parcel-body, .parcel-eyes, .parcel-shadow { animation: none; }
+    }
+  </style>
+
+  <ellipse class="parcel-shadow" cx="32" cy="56" rx="20" ry="4" fill="#1C1B1E" />
+
+  <g class="parcel-body">
+    <path d="M12 22 L32 13 L52 22 L52 46 L32 54 L12 46 Z" fill="#E4AF72" stroke="#1C1B1E" stroke-width="2.4" stroke-linejoin="round" />
+    <path d="M32 30 L52 22 L52 46 L32 54 Z" fill="#C98D50" stroke="#1C1B1E" stroke-width="2.4" stroke-linejoin="round" />
+    <path d="M12 22 L32 13 L52 22 L32 30 Z" fill="#F2C68F" stroke="#1C1B1E" stroke-width="2.4" stroke-linejoin="round" />
+    <path d="M27 15.2 L37 15.2 L42 26 L36 28.4 L26 24.4 Z" fill="#D4030B" opacity="0.9" />
+    <rect x="35" y="25" width="7" height="10" rx="1.5" fill="#D4030B" stroke="#1C1B1E" stroke-width="1.8" />
+
+    <g class="parcel-eyes">
+      <circle cx="19" cy="36" r="1.9" fill="#1C1B1E" />
+      <circle cx="27" cy="39.2" r="1.9" fill="#1C1B1E" />
+    </g>
+    <path d="M20.5 42.2 Q23 45.2 25.8 43.2" fill="none" stroke="#1C1B1E" stroke-width="1.8" stroke-linecap="round" />
+  </g>
+</svg>

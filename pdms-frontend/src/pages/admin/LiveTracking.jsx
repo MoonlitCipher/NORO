@@ -10,6 +10,8 @@ import { useNavigate } from "react-router-dom";
 import { adminApi } from "../../api/client";
 import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
 import LiveTrackTruckIcon from "../../components/LiveTrackTruckIcon";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function LiveTracking() {
   const navigate = useNavigate();
@@ -41,6 +43,7 @@ function LiveTracking() {
           <h1>Live Operations Map</h1>
           <p>Fleet tracking & real-time delivery status</p>
         </div>
+        <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="form-page" style={{ padding: "16px" }}>
@@ -105,6 +108,7 @@ function LiveTracking() {
           </div>
         )}
       </main>
+      <PageHelpButton />
     </div>
   );
 }

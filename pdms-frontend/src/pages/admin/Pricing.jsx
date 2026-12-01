@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { pricingApi } from "../../api/client";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function Pricing() {
   const navigate = useNavigate();
@@ -73,6 +75,7 @@ function Pricing() {
           <h1>Pricing Configuration</h1>
           <p>Rate calculation rules & vehicle tiers</p>
         </div>
+        <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="form-page" style={{ padding: "16px" }}>
@@ -176,6 +179,7 @@ function Pricing() {
           </div>
         )}
       </main>
+      <PageHelpButton />
     </div>
   );
 }

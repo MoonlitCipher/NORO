@@ -16,6 +16,9 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { ordersApi } from "../../api/client";
 import { useTrackingSocket } from "../../hooks/useTrackingSocket";
 import DeliveredStampBadge from "../../components/DeliveredStampBadge";
+import OrderStatusStamp from "../../components/OrderStatusStamp";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function TrackDelivery() {
   const navigate = useNavigate();
@@ -92,6 +95,7 @@ function TrackDelivery() {
           <h1>Track Delivery</h1>
           <p>Follow your parcel in real time</p>
         </div>
+        <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="tracking-page">
@@ -103,13 +107,11 @@ function TrackDelivery() {
               <strong>{trackingData.trackingNumber}</strong>
             </div>
 
-            {trackingData.status === "DELIVERED" ? (
-              <DeliveredStampBadge size={64} bgFill="#ffffff" label="Delivered" />
-            ) : (
-              <span className="status-badge">
-                {trackingData.status.replace(/_/g, " ")}
-              </span>
-            )}
+            <OrderStatusStamp
+              status={trackingData.status}
+              size={64}
+              bgFill="#ffffff"
+            />
           </div>
 
           <div className="tracking-route-text">
@@ -222,13 +224,26 @@ function TrackDelivery() {
 
           <div className="tracking-timeline">
             {(trackingData.events || []).map((ev, idx) => {
-              const isDeliveredEvent =
-                ev.status === "DELIVERED" || /delivered/i.test(ev.title || "");
+              const evKey = String(ev.status || "").toUpperCase();
+              const evTitle = String(ev.title || "");
+              const stampStatus =
+                evKey === "DELIVERED" || /delivered/i.test(evTitle)
+                  ? "DELIVERED"
+                  : evKey === "CANCELLED" || /cancell?ed/i.test(evTitle)
+                  ? "CANCELLED"
+                  : evKey === "PLACED" || /placed|booked/i.test(evTitle)
+                  ? "PLACED"
+                  : evKey === "IN_TRANSIT" ||
+                    evKey === "OUT_FOR_DELIVERY" ||
+                    evKey === "PICKED_UP" ||
+                    /transit|picked up|out for delivery/i.test(evTitle)
+                  ? "IN_TRANSIT"
+                  : null;
               return (
                 <div
                   key={ev.id || idx}
                   className={`timeline-item completed ${
-                    isDeliveredEvent ? "timeline-delivered-row" : ""
+                    stampStatus ? "timeline-delivered-row" : ""
                   }`}
                 >
                   <div className="timeline-icon">
@@ -245,16 +260,16 @@ function TrackDelivery() {
                     </span>
                   </div>
 
-                  {isDeliveredEvent && (
+                  {stampStatus && (
                     <div className="timeline-stamp-slot">
-                      <DeliveredStampBadge size={54} bgFill="#ffffff" label="Delivered" />
+                      <OrderStatusStamp status={stampStatus} size={54} bgFill="#ffffff" />
                     </div>
                   )}
                 </div>
               );
             })}
 
-            {trackingData.status !== "DELIVERED" && (
+            {trackingData.status !== "DELIVERED" && trackingData.status !== "CANCELLED" && (
               <div className="timeline-item timeline-delivered-row pending-delivered-row">
                 <div className="timeline-icon">
                   <MapPin size={16} />
@@ -273,6 +288,7 @@ function TrackDelivery() {
           </div>
         </section>
       </main>
+      <PageHelpButton order={trackingData} />
     </div>
   );
 }

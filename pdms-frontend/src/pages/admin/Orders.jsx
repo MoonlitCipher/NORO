@@ -10,7 +10,9 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ordersApi, adminApi, dispatchApi } from "../../api/client";
-import DeliveredStampBadge from "../../components/DeliveredStampBadge";
+import OrderStatusStamp from "../../components/OrderStatusStamp";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function Orders() {
   const navigate = useNavigate();
@@ -67,6 +69,7 @@ function Orders() {
           <h1>Order Management</h1>
           <p>System-wide parcel orders & dispatch</p>
         </div>
+        <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="form-page" style={{ padding: "16px" }}>
@@ -92,11 +95,7 @@ function Orders() {
               <div key={ord.id} className="form-card" style={{ padding: "16px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
                   <strong style={{ fontSize: "16px" }}>{ord.trackingNumber}</strong>
-                  {ord.status === "DELIVERED" ? (
-                    <DeliveredStampBadge size={50} bgFill="#ffffff" label="Delivered" />
-                  ) : (
-                    <span className="status-badge">{ord.status}</span>
-                  )}
+                  <OrderStatusStamp status={ord.status} size={50} bgFill="#ffffff" />
                 </div>
 
                 <p style={{ margin: "4px 0", fontSize: "14px", color: "#444" }}>
@@ -170,6 +169,7 @@ function Orders() {
           <p style={{ textAlign: "center", color: "#777" }}>No orders found matching search.</p>
         )}
       </main>
+      <PageHelpButton />
     </div>
   );
 }

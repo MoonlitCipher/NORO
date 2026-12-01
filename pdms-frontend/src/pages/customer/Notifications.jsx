@@ -9,8 +9,10 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { notificationsApi } from "../../api/client";
-import DeliveredStampBadge from "../../components/DeliveredStampBadge";
+import OrderStatusStamp from "../../components/OrderStatusStamp";
 import AnimatedBellIcon from "../../components/AnimatedBellIcon";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function Notifications() {
   const navigate = useNavigate();
@@ -76,6 +78,7 @@ function Notifications() {
           <h1>Notifications</h1>
           <p>Your latest delivery updates</p>
         </div>
+        <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="notifications-page">
@@ -145,9 +148,15 @@ function Notifications() {
                   </small>
                 </div>
 
-                {/delivered/i.test(notif.title || "") && (
-                  <DeliveredStampBadge size={42} bgFill="#ffffff" label="Delivered" />
-                )}
+                {/delivered/i.test(notif.title || "") ? (
+                  <OrderStatusStamp status="DELIVERED" size={42} bgFill="#ffffff" label="Delivered" />
+                ) : /cancell?ed/i.test(notif.title || "") ? (
+                  <OrderStatusStamp status="CANCELLED" size={42} bgFill="#ffffff" label="Cancelled" />
+                ) : /transit|picked up|out for delivery|dispatched/i.test(notif.title || "") ? (
+                  <OrderStatusStamp status="IN_TRANSIT" size={42} bgFill="#ffffff" label="In Transit" />
+                ) : /placed|booked|confirmed/i.test(notif.title || "") ? (
+                  <OrderStatusStamp status="PLACED" size={42} bgFill="#ffffff" label="Order Placed" />
+                ) : null}
 
                 <ChevronRight size={18} />
               </div>
@@ -169,6 +178,7 @@ function Notifications() {
           </div>
         )}
       </main>
+      <PageHelpButton />
     </div>
   );
 }

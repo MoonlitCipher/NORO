@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none">
+  <style>
+    @keyframes avatarBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2.4px); }
+    }
+    @keyframes avatarBlink {
+      0%, 46%, 50%, 94%, 100% { transform: scaleY(1); }
+      48%, 96% { transform: scaleY(0.12); }
+    }
+    @keyframes avatarSparkle {
+      0%, 100% { transform: scale(0.85) rotate(0deg); opacity: 0.7; }
+      50% { transform: scale(1.15) rotate(12deg); opacity: 1; }
+    }
+    .avatar-rig { animation: avatarBob 2.6s ease-in-out infinite; transform-origin: 40px 66px; }
+    .avatar-eyes { animation: avatarBlink 4.2s ease-in-out infinite; transform-origin: 40px 34px; }
+    .avatar-star { animation: avatarSparkle 2.2s ease-in-out infinite; transform-origin: 64px 18px; }
+    @media (prefers-reduced-motion: reduce) {
+      .avatar-rig, .avatar-eyes, .avatar-star { animation: none; }
+    }
+  </style>
+
+  <circle cx="40" cy="40" r="38" fill="#FFF7D6" />
+  <circle cx="40" cy="40" r="34" fill="#FFFDF4" stroke="#F4D000" stroke-width="2" />
+
+  <g class="avatar-star">
+    <path d="M64 12 L65.6 16.4 L70 18 L65.6 19.6 L64 24 L62.4 19.6 L58 18 L62.4 16.4 Z" fill="#D4030B" />
+  </g>
+
+  <g class="avatar-rig">
+    <path d="M18 71 C19 54 29 48 40 48 C51 48 61 54 62 71 Z" fill="#D4030B" stroke="#1C1B1E" stroke-width="2.4" stroke-linejoin="round" />
+    <path d="M31 49 Q40 57 49 49" fill="none" stroke="#FDE10F" stroke-width="3.2" stroke-linecap="round" />
+
+    <ellipse cx="40" cy="34" rx="15.5" ry="15" fill="#F6C18E" stroke="#1C1B1E" stroke-width="2.4" />
+    <path d="M24.5 31 C25 18 35 15 41 15 C49 15 55.5 21 55.5 31 C50 26.5 44 25 36 26.5 C31 27.4 27 29.5 24.5 31 Z" fill="#2B303A" stroke="#1C1B1E" stroke-width="2.1" stroke-linejoin="round" />
+
+    <ellipse cx="30" cy="38.5" rx="2.8" ry="1.8" fill="#F48A7E" opacity="0.65" />
+    <ellipse cx="50" cy="38.5" rx="2.8" ry="1.8" fill="#F48A7E" opacity="0.65" />
+
+    <g class="avatar-eyes">
+      <circle cx="34.5" cy="34" r="2.1" fill="#1C1B1E" />
+      <circle cx="45.5" cy="34" r="2.1" fill="#1C1B1E" />
+      <circle cx="35.1" cy="33.3" r="0.7" fill="#FFFFFF" />
+      <circle cx="46.1" cy="33.3" r="0.7" fill="#FFFFFF" />
+    </g>
+
+    <path d="M34.5 40.5 Q40 46 45.5 40.5" fill="none" stroke="#1C1B1E" stroke-width="2.2" stroke-linecap="round" />
+  </g>
+</svg>

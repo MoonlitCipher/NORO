@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { earningsApi } from "../../api/client";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function Earnings() {
   const navigate = useNavigate();
@@ -61,6 +63,7 @@ function Earnings() {
           <h1>Earnings & Wallet</h1>
           <p>NORO Partner Commission</p>
         </div>
+        <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="form-page" style={{ padding: "16px" }}>
@@ -170,6 +173,7 @@ function Earnings() {
           )}
         </section>
       </main>
+      <PageHelpButton />
     </div>
   );
 }

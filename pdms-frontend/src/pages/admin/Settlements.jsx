@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { earningsApi } from "../../api/client";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function Settlements() {
   const navigate = useNavigate();
@@ -54,6 +56,7 @@ function Settlements() {
           <h1>Partner Settlements</h1>
           <p>Bank payouts & commission disbursement</p>
         </div>
+        <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="form-page" style={{ padding: "16px" }}>
@@ -119,6 +122,7 @@ function Settlements() {
           </div>
         )}
       </main>
+      <PageHelpButton />
     </div>
   );
 }

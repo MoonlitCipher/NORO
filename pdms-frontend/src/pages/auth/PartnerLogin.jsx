@@ -7,6 +7,8 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import ForgotPasswordModal from "../../components/ForgotPasswordModal";
 
 function PartnerLogin() {
   const navigate = useNavigate();
@@ -16,6 +18,7 @@ function PartnerLogin() {
   const [password, setPassword] = useState("Nextus@123");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -40,7 +43,7 @@ function PartnerLogin() {
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-logo">
-          <img src="/NORO.png" alt="NORO" />
+          <NoroHomeLogo className="auth-logo-btn" />
         </div>
 
         <h1>Partner Portal</h1>
@@ -90,6 +93,12 @@ function PartnerLogin() {
             />
           </div>
 
+          <div className="forgot-row">
+            <button type="button" onClick={() => setForgotOpen(true)}>
+              Forgot Password?
+            </button>
+          </div>
+
           <button className="auth-btn" type="submit" disabled={loading}>
             {loading ? "Signing in..." : "Partner Sign In"}
             <ArrowRight size={20} />
@@ -103,6 +112,13 @@ function PartnerLogin() {
           </button>
         </p>
       </div>
+
+      <ForgotPasswordModal
+        isOpen={forgotOpen}
+        onClose={() => setForgotOpen(false)}
+        defaultIdentifier={phone}
+        portalName="Partner Portal"
+      />
     </div>
   );
 }

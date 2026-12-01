@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <style>
+    .wallet-coin {
+      animation: walletCoinHop 2.5s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    @keyframes walletCoinHop {
+      0%, 100% { transform: translateY(0); }
+      45% { transform: translateY(-1.8px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .wallet-coin { animation: none !important; }
+    }
+  </style>
+  <g class="wallet-coin">
+    <circle cx="19.5" cy="8.2" r="4.3" fill="#FDE10F" stroke="#171717" stroke-width="1.5" />
+    <text x="19.5" y="10.1" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="5.8" font-weight="900" fill="#171717">₹</text>
+  </g>
+  <rect x="3.5" y="9" width="24.5" height="17.5" rx="4.5" fill="#D4030B" stroke="#171717" stroke-width="1.8" />
+  <path d="M5.5 9V7.5C5.5 6.4 6.4 5.5 7.5 5.5H22.5C23.6 5.5 24.5 6.4 24.5 7.5V9" fill="#9E0208" stroke="#171717" stroke-width="1.5" />
+  <rect x="19" y="14.5" width="10" height="6.8" rx="3.4" fill="#FDE10F" stroke="#171717" stroke-width="1.5" />
+  <circle cx="22.4" cy="17.9" r="1.25" fill="#171717" />
+</svg>

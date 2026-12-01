@@ -1,4 +1,5 @@
 import { useId } from "react";
+import deliveredStampImg from "./theme/delivered-stamp.svg";
 
 function buildStarPoints(cx, cy, outerR, innerR) {
   const pts = [];
@@ -11,7 +12,8 @@ function buildStarPoints(cx, cy, outerR, innerR) {
 }
 
 /**
- * Circular rubber-stamp "DELIVERED" badge matching the NORO stamp motif.
+ * Circular rubber-stamp "DELIVERED" badge backed by local image ./theme/delivered-stamp.svg
+ * for standard cards/timelines, with custom tint support for active filter pills.
  */
 export default function DeliveredStampBadge({
   size = 64,
@@ -24,6 +26,18 @@ export default function DeliveredStampBadge({
   const uid = rawId.replace(/:/g, "");
   const topArcId = `delivered-top-${uid}`;
   const bottomArcId = `delivered-bottom-${uid}`;
+
+  if (color.toLowerCase() === "#15803d") {
+    return (
+      <img
+        className={`delivered-stamp-badge ${className}`.trim()}
+        src={deliveredStampImg}
+        width={size}
+        height={size}
+        alt={label}
+      />
+    );
+  }
 
   const stars = [
     [46, 41, 3.3, 1.4],
@@ -49,15 +63,11 @@ export default function DeliveredStampBadge({
       </defs>
 
       <g transform="rotate(-11 60 60)" fontFamily="'Arial Black', 'Helvetica Neue', Arial, sans-serif">
-        {/* Outer double ring */}
         <circle cx="60" cy="60" r="52" fill={bgFill} stroke={color} strokeWidth="2.4" />
         <circle cx="60" cy="60" r="49" fill="none" stroke={color} strokeWidth="1" />
-
-        {/* Inner double ring */}
         <circle cx="60" cy="60" r="33.5" fill="none" stroke={color} strokeWidth="1.5" />
         <circle cx="60" cy="60" r="31" fill="none" stroke={color} strokeWidth="0.9" />
 
-        {/* Upper and lower curved stamp text */}
         <text fill={color} fontSize="9.8" fontWeight="900" letterSpacing="1.6">
           <textPath href={`#${topArcId}`} startOffset="50%" textAnchor="middle">
             DELIVERED
@@ -69,16 +79,10 @@ export default function DeliveredStampBadge({
           </textPath>
         </text>
 
-        {/* Stars inside inner circle */}
         {stars.map(([cx, cy, outerR, innerR], idx) => (
-          <polygon
-            key={idx}
-            points={buildStarPoints(cx, cy, outerR, innerR)}
-            fill={color}
-          />
+          <polygon key={idx} points={buildStarPoints(cx, cy, outerR, innerR)} fill={color} />
         ))}
 
-        {/* Center stamped ribbon cutting cleanly across the rings */}
         <rect x="2.5" y="45" width="115" height="30" rx="5.5" fill={bgFill} />
         <rect x="4" y="47" width="112" height="26" rx="4.5" fill={bgFill} stroke={color} strokeWidth="2.3" />
         <text

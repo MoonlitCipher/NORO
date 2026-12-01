@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <style>
+    .cash-note {
+      animation: cashFloat 2.7s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .cash-seal {
+      animation: cashPulse 2.7s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    @keyframes cashFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-1.1px); }
+    }
+    @keyframes cashPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cash-note, .cash-seal { animation: none !important; }
+    }
+  </style>
+  <rect x="4" y="9" width="25" height="16.5" rx="3.2" fill="#86EFAC" stroke="#171717" stroke-width="1.6" />
+  <g class="cash-note">
+    <rect x="2.5" y="6.5" width="25" height="16.5" rx="3.2" fill="#DCFCE7" stroke="#171717" stroke-width="1.8" />
+    <rect x="5" y="9" width="20" height="11.5" rx="1.8" fill="#BBF7D0" stroke="#15803D" stroke-width="1.1" />
+    <g class="cash-seal">
+      <circle cx="15" cy="14.75" r="4.5" fill="#15803D" />
+      <text x="15" y="16.9" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="6.4" font-weight="900" fill="#FFFFFF">₹</text>
+    </g>
+    <circle cx="7.3" cy="14.75" r="0.9" fill="#15803D" />
+    <circle cx="22.7" cy="14.75" r="0.9" fill="#15803D" />
+  </g>
+</svg>

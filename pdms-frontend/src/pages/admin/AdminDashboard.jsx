@@ -11,9 +11,11 @@ import {
 import { useNavigate } from "react-router-dom";
 import { adminApi } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
-import DeliveredStampBadge from "../../components/DeliveredStampBadge";
+import OrderStatusStamp from "../../components/OrderStatusStamp";
 import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
 import LiveTrackTruckIcon from "../../components/LiveTrackTruckIcon";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 import "./AdminDashboard.css";
 
 function LiveFleetMapGlyph({ size = 19 }) {
@@ -133,7 +135,10 @@ function AdminDashboard() {
           <h1>Admin dashboard</h1>
           <p>Monitor deliveries, partners and revenue.</p>
         </div>
-        <span className="admin-dashboard__role">{user?.role || "ADMIN"}</span>
+        <div className="admin-dashboard__header-actions">
+          <span className="admin-dashboard__role">{user?.role || "ADMIN"}</span>
+          <NoroHomeLogo className="page-header-logo" />
+        </div>
       </header>
 
       <main className="admin-dashboard__main">
@@ -223,13 +228,11 @@ function AdminDashboard() {
                       <strong>{order.trackingNumber || "Order"}</strong>
                       <small>{order.customer?.name || "Customer"} · {formatRupees((order.fareTotalPaise || 0) / 100)}</small>
                     </span>
-                    {order.status === "DELIVERED" ? (
-                      <DeliveredStampBadge size={44} bgFill="#fbfafa" label="Delivered" />
-                    ) : (
-                      <span className={`admin-dashboard__status is-${String(order.status || "unknown").toLowerCase()}`}>
-                        {(order.status || "Unknown").replaceAll("_", " ")}
-                      </span>
-                    )}
+                    <OrderStatusStamp
+                      status={order.status}
+                      size={44}
+                      bgFill="#fbfafa"
+                    />
                   </article>
                 ))}
               </div>
@@ -239,6 +242,7 @@ function AdminDashboard() {
           </section>
         </div>
       </main>
+      <PageHelpButton />
     </div>
   );
 }

@@ -10,7 +10,6 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
-  CircleHelp,
   Clock3,
   CreditCard,
   FileText,
@@ -47,8 +46,11 @@ import {
 } from "../../components/customer/CustomerUI";
 import { notificationIcons, quickActions } from "../../customer/customerData";
 import DeliveredStampBadge from "../../components/DeliveredStampBadge";
+import CancelledStampBadge from "../../components/CancelledStampBadge";
 import AnimatedBellIcon from "../../components/AnimatedBellIcon";
 import LiveTrackTruckIcon from "../../components/LiveTrackTruckIcon";
+import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
+import HelpCartoonIcon from "../../components/HelpCartoonIcon";
 
 // Mercator projection helpers for dynamic slippy map
 function project(lat, lng, zoom) {
@@ -1651,7 +1653,11 @@ export function TrackingPage() {
         </div>
 
         <article className="eta-card">
-          <span className="live-pill">{currentOrder.status.toUpperCase()}</span>
+          {currentOrder.status === "Cancelled" ? (
+            <CancelledStampBadge size={42} label="Cancelled" />
+          ) : (
+            <span className="live-pill">{currentOrder.status.toUpperCase()}</span>
+          )}
           <div>
             <small>Estimated arrival</small>
             <strong>{currentOrder.eta || "18 minutes"}</strong>
@@ -1715,9 +1721,11 @@ export function TrackingPage() {
 
         <button
           className="secondary-button full"
+          style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "8px" }}
           onClick={() => navigate("/customer/support", { state: { orderId: currentOrder.id } })}
         >
-          Need help with this order?
+          <HelpCartoonIcon size={22} />
+          <span>Need help with this order?</span>
         </button>
       </main>
     </CustomerShell>
@@ -1752,6 +1760,13 @@ export function OrdersPage() {
                   color={filter === item ? "#fde10f" : "#15803d"}
                   bgFill={filter === item ? "#201b19" : "#ffffff"}
                   label="Delivered"
+                />
+              )}
+              {item === "Cancelled" && (
+                <CancelledStampBadge
+                  size={17}
+                  color={filter === item ? "#fde10f" : "#dc2626"}
+                  label="Cancelled"
                 />
               )}
               {item}
@@ -1830,7 +1845,11 @@ export function OrderDetailsPage() {
         )}
 
         <article className="status-hero">
-          <span className={order.status.toLowerCase().replace(" ", "-")}>{order.status}</span>
+          {order.status === "Cancelled" ? (
+            <CancelledStampBadge size={58} color="#ff5c5c" label="Cancelled" />
+          ) : (
+            <span className={order.status.toLowerCase().replace(" ", "-")}>{order.status}</span>
+          )}
           <strong>{order.id}</strong>
           <p>{order.date}</p>
           {order.status === "In transit" && (
@@ -1916,7 +1935,7 @@ export function OrderDetailsPage() {
             </button>
           )}
           <button onClick={() => navigate("/customer/support", { state: { orderId: order.id } })}>
-            <CircleHelp size={19} />
+            <HelpCartoonIcon size={22} />
             Support
           </button>
         </div>
@@ -1975,7 +1994,7 @@ export function NotificationsPage() {
         {notifications.length > 0 ? (
           <div className="notification-list">
             {notifications.map((item) => {
-              const Icon = notificationIcons[item.type] || Bell;
+              const Icon = notificationIcons[item.type] || AnimatedBellIcon;
               return (
                 <article key={item.id} className={item.unread ? "unread" : ""}>
                   <span className={`notification-icon ${item.type}`}>
@@ -1986,6 +2005,11 @@ export function NotificationsPage() {
                     <p>{item.body}</p>
                     <small>{item.time}</small>
                   </div>
+                  {/delivered/i.test(item.title || "") ? (
+                    <DeliveredStampBadge size={40} bgFill="#ffffff" label="Delivered" />
+                  ) : /cancell?ed/i.test(item.title || "") ? (
+                    <CancelledStampBadge size={40} label="Cancelled" />
+                  ) : null}
                   {item.unread && <i />}
                 </article>
               );
@@ -1993,7 +2017,7 @@ export function NotificationsPage() {
           </div>
         ) : (
           <div className="empty-orders-view">
-            <Bell size={40} />
+            <AnimatedBellIcon size={40} />
             <strong>No notifications</strong>
             <p>You’re all caught up!</p>
           </div>
@@ -2047,17 +2071,17 @@ export function ProfilePage() {
         <SectionTitle title="Your account" />
         <div className="menu-card">
           <button onClick={() => navigate("/customer/addresses")}>
-            <MapPin size={19} />
+            <FoldedMapLocationIcon width={22} height={20} />
             <span>Saved addresses</span>
             <ChevronRight size={17} />
           </button>
           <button onClick={() => navigate("/customer/notifications")}>
-            <Bell size={19} />
+            <AnimatedBellIcon size={24} />
             <span>Notifications</span>
             <ChevronRight size={17} />
           </button>
           <button onClick={() => navigate("/customer/support")}>
-            <CircleHelp size={19} />
+            <HelpCartoonIcon size={24} />
             <span>Help & support</span>
             <ChevronRight size={17} />
           </button>

@@ -9,6 +9,8 @@ import { useNavigate } from "react-router-dom";
 import { usersApi } from "../../api/client";
 import DefaultSealIcon from "../../components/DefaultSealIcon";
 import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function Addresses() {
   const navigate = useNavigate();
@@ -97,6 +99,7 @@ function Addresses() {
           <h1>Saved Addresses</h1>
           <p>Manage pickup and delivery locations</p>
         </div>
+        <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="form-page" style={{ padding: "16px" }}>
@@ -220,6 +223,7 @@ function Addresses() {
           </div>
         )}
       </main>
+      <PageHelpButton />
     </div>
   );
 }

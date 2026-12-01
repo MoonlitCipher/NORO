@@ -8,6 +8,8 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useBooking } from "../../context/BookingContext";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function PackageDetails() {
   const navigate = useNavigate();
@@ -28,6 +30,7 @@ function PackageDetails() {
           <h1>Package Details</h1>
           <p>Tell us about your parcel</p>
         </div>
+        <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="form-page">
@@ -158,6 +161,7 @@ function PackageDetails() {
           <ChevronRight size={20} />
         </button>
       </main>
+      <PageHelpButton />
     </div>
   );
 }

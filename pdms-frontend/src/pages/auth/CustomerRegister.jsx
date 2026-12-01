@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { authApi } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
 
 function CustomerRegister() {
   const navigate = useNavigate();
@@ -47,7 +48,7 @@ function CustomerRegister() {
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-logo">
-          <img src="/NORO.png" alt="NORO" />
+          <NoroHomeLogo className="auth-logo-btn" />
         </div>
 
         <h1>Create Account</h1>

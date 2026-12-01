@@ -13,6 +13,9 @@ import {
 import { useNavigate } from "react-router-dom";
 import { partnerApi } from "../../api/client";
 import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
+import OrderStatusStamp from "../../components/OrderStatusStamp";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function ActiveDelivery() {
   const navigate = useNavigate();
@@ -102,6 +105,7 @@ function ActiveDelivery() {
             <h1>Active Delivery</h1>
             <p>Task status</p>
           </div>
+          <NoroHomeLogo className="page-header-logo" />
         </header>
 
         <main className="form-page" style={{ padding: "40px 20px", textAlign: "center" }}>
@@ -114,6 +118,7 @@ function ActiveDelivery() {
             Browse Available Jobs
           </button>
         </main>
+        <PageHelpButton />
       </div>
     );
   }
@@ -128,6 +133,7 @@ function ActiveDelivery() {
           <h1>Active Delivery</h1>
           <p>{activeJob.trackingNumber}</p>
         </div>
+        <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="form-page" style={{ padding: "16px" }}>
@@ -140,7 +146,7 @@ function ActiveDelivery() {
             <strong>{activeJob.status.replace("_", " ")}</strong>
             <span>Active Assignment</span>
           </div>
-          <span className="details-live-badge">LIVE</span>
+          <OrderStatusStamp status={activeJob.status} size={62} bgFill="#fffdf2" />
         </div>
 
         {/* ROUTE */}
@@ -270,6 +276,7 @@ function ActiveDelivery() {
           </button>
         )}
       </main>
+      <PageHelpButton order={activeJob} />
     </div>
   );
 }

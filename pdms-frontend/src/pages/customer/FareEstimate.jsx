@@ -12,6 +12,8 @@ import { useNavigate } from "react-router-dom";
 import { useBooking } from "../../context/BookingContext";
 import { pricingApi } from "../../api/client";
 import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function FareEstimate() {
   const navigate = useNavigate();
@@ -83,6 +85,7 @@ function FareEstimate() {
           <h1>Fare Estimate</h1>
           <p>Review your delivery cost</p>
         </div>
+        <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="form-page">
@@ -249,6 +252,7 @@ function FareEstimate() {
           <ChevronRight size={20} />
         </button>
       </main>
+      <PageHelpButton />
     </div>
   );
 }

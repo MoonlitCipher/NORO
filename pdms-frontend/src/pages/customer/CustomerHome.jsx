@@ -14,6 +14,10 @@ import { ordersApi, notificationsApi } from "../../api/client";
 import LiveTrackTruckIcon from "../../components/LiveTrackTruckIcon";
 import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
 import AnimatedBellIcon from "../../components/AnimatedBellIcon";
+import OrderStatusStamp from "../../components/OrderStatusStamp";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
+import deliveryPhotoImg from "../../components/theme/delivery-photo.jpg";
 
 function CustomerHome() {
   const navigate = useNavigate();
@@ -73,7 +77,7 @@ function CustomerHome() {
       {/* HEADER */}
       <header className="top-header">
         <div className="brand-row">
-          <img className="brand-logo" src="/NORO.png" alt="NORO" />
+          <NoroHomeLogo className="brand-logo" />
 
           <div>
             <h1>NORO</h1>
@@ -135,7 +139,7 @@ function CustomerHome() {
           </div>
 
           <div className="hero-graphic">
-            <img className="hero-delivery-photo" src="/delivery-photo.jpg" alt="Delivery partner holding a parcel" />
+            <img className="hero-delivery-photo" src={deliveryPhotoImg} alt="Delivery partner holding a parcel" />
           </div>
         </section>
 
@@ -227,9 +231,12 @@ function CustomerHome() {
                   </div>
                 </div>
 
-                <span className="status-badge">
-                  {formatStatus(activeOrder.status)}
-                </span>
+                <OrderStatusStamp
+                  status={activeOrder.status}
+                  size={56}
+                  bgFill="#ffffff"
+                  label={formatStatus(activeOrder.status)}
+                />
               </div>
 
               <div className="delivery-route">
@@ -305,6 +312,7 @@ function CustomerHome() {
           )}
         </section>
       </main>
+      <PageHelpButton order={activeOrder} />
     </div>
   );
 }

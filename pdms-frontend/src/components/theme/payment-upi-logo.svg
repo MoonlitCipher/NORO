@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <style>
+    .upi-top-arrow {
+      animation: upiTopSlide 2.6s ease-in-out infinite;
+    }
+    .upi-bot-arrow {
+      animation: upiBotSlide 2.6s ease-in-out infinite;
+    }
+    @keyframes upiTopSlide {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(1.2px); }
+    }
+    @keyframes upiBotSlide {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(-1px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .upi-top-arrow, .upi-bot-arrow { animation: none !important; }
+    }
+  </style>
+  <rect x="2.5" y="4.5" width="27" height="23" rx="6" fill="#FFFFFF" stroke="#171717" stroke-width="1.8" />
+  <path class="upi-top-arrow" d="M10.5 9L16 14.5L10.5 20H14L19.5 14.5L14 9H10.5Z" fill="#F47216" />
+  <path class="upi-bot-arrow" d="M16.5 9L22 14.5L16.5 20H20L25.5 14.5L20 9H16.5Z" fill="#098B45" />
+  <rect x="7" y="21.5" width="18" height="4.5" rx="2.2" fill="#171717" />
+  <text x="16" y="24.8" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="3.9" font-weight="900" letter-spacing="0.7" fill="#FDE10F">UPI</text>
+</svg>

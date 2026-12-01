@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 245 162" fill="none">
+  <style>
+    @keyframes emblemCruiseBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2.4px); }
+    }
+    @keyframes emblemWheelSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes emblemBagBounce {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-1.3px) rotate(-1deg); }
+    }
+    @keyframes emblemStreakOne {
+      0%, 100% { transform: translateX(0px); opacity: 0.9; }
+      50% { transform: translateX(-6px); opacity: 0.45; }
+    }
+    @keyframes emblemStreakTwo {
+      0%, 100% { transform: translateX(-3px); opacity: 0.48; }
+      50% { transform: translateX(4px); opacity: 0.92; }
+    }
+    @keyframes emblemShadowPulse {
+      0%, 100% { transform: scaleX(1); opacity: 0.12; }
+      50% { transform: scaleX(0.95); opacity: 0.08; }
+    }
+    @keyframes emblemRoadDash {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: 28; }
+    }
+    .scooty-cruise-rig {
+      animation: emblemCruiseBob 1.1s ease-in-out infinite;
+    }
+    .scooty-bag-rig {
+      animation: emblemBagBounce 1.1s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center bottom;
+    }
+    .scooty-wheel-spin {
+      animation: emblemWheelSpin 0.85s linear infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .scooty-streak-1 {
+      animation: emblemStreakOne 1.2s ease-in-out infinite;
+    }
+    .scooty-streak-2 {
+      animation: emblemStreakTwo 1.2s ease-in-out infinite;
+    }
+    .scooty-shadow {
+      animation: emblemShadowPulse 1.1s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .scooty-road-dash {
+      animation: emblemRoadDash 0.8s linear infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .scooty-cruise-rig,
+      .scooty-bag-rig,
+      .scooty-wheel-spin,
+      .scooty-streak-1,
+      .scooty-streak-2,
+      .scooty-shadow,
+      .scooty-road-dash {
+        animation: none !important;
+      }
+    }
+  </style>
+
+  <!-- Ground shadow & sliding road dashes aligned beneath both black wheels -->
+  <ellipse class="scooty-shadow" cx="132" cy="128" rx="74" ry="4.5" fill="#1E222B" />
+  <line
+    class="scooty-road-dash"
+    x1="54"
+    y1="128"
+    x2="206"
+    y2="128"
+    stroke="#CBD0D8"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-dasharray="9 19"
+  />
+
+  <!-- Aerodynamic red speed streaks trailing inside left margin -->
+  <path class="scooty-streak-1" d="M26 34 L108 30" stroke="#D4030B" stroke-width="2.6" stroke-linecap="round" />
+  <path class="scooty-streak-2" d="M14 54 L41 54" stroke="#D4030B" stroke-width="2.4" stroke-linecap="round" />
+  <path class="scooty-streak-1" d="M20 68 L41 68" stroke="#F59E0B" stroke-width="2.2" stroke-linecap="round" />
+
+  <!-- Animated cruising scooter + yellow helmet rider + NORO Delivery bag -->
+  <g class="scooty-cruise-rig">
+    <!-- Rear Black Wheel -->
+    <g class="scooty-wheel-spin">
+      <circle cx="88" cy="108" r="17" fill="#171717" />
+      <circle cx="88" cy="108" r="12.5" fill="none" stroke="#2D313B" stroke-width="1.4" />
+      <circle cx="88" cy="108" r="8" fill="#E5E7EB" />
+      <line x1="88" y1="100" x2="88" y2="116" stroke="#171717" stroke-width="1.9" />
+      <line x1="80" y1="108" x2="96" y2="108" stroke="#171717" stroke-width="1.9" />
+      <circle cx="88" cy="108" r="3" fill="#D4030B" />
+    </g>
+
+    <!-- Front Black Wheel -->
+    <g class="scooty-wheel-spin">
+      <circle cx="176" cy="108" r="17" fill="#171717" />
+      <circle cx="176" cy="108" r="12.5" fill="none" stroke="#2D313B" stroke-width="1.4" />
+      <circle cx="176" cy="108" r="8" fill="#E5E7EB" />
+      <line x1="176" y1="100" x2="176" y2="116" stroke="#171717" stroke-width="1.9" />
+      <line x1="168" y1="108" x2="184" y2="108" stroke="#171717" stroke-width="1.9" />
+      <circle cx="176" cy="108" r="3" fill="#D4030B" />
+    </g>
+
+    <!-- Rear Delivery Bag labelled "NORO Delivery" -->
+    <g class="scooty-bag-rig">
+      <rect x="44" y="51" width="60" height="40" rx="5" fill="#D4030B" stroke="#1E222B" stroke-width="2.1" />
+      <rect x="42.5" y="45" width="63" height="8" rx="3" fill="#FDE10F" stroke="#1E222B" stroke-width="2" />
+      <text
+        x="74"
+        y="69"
+        text-anchor="middle"
+        font-family="Arial, Helvetica, sans-serif"
+        font-size="11.5"
+        font-weight="900"
+        letter-spacing="0.5"
+        fill="#FDE10F"
+      >NORO</text>
+      <text
+        x="74"
+        y="81"
+        text-anchor="middle"
+        font-family="Arial, Helvetica, sans-serif"
+        font-size="8.6"
+        font-weight="800"
+        letter-spacing="0.2"
+        fill="#FFFFFF"
+      >Delivery</text>
+    </g>
+
+    <!-- Red Scooter Frame & Fenders -->
+    <path
+      d="M66 91 H106 Q112 91 114 98 H144 Q152 98 153 84 L149 54 L158 53 L169 88 L175 103 L156 105 Q150 112 142 112 H109 Q106 94 88 94 Q74 94 69 102 L62 99 Q62 91 66 91 Z"
+      fill="#D4030B"
+      stroke="#1E222B"
+      stroke-width="2.1"
+      stroke-linejoin="round"
+    />
+    <!-- Front curved red fender hugging front black wheel -->
+    <path
+      d="M155 100 A22 22 0 0 1 196 97"
+      fill="none"
+      stroke="#D4030B"
+      stroke-width="5.5"
+      stroke-linecap="round"
+    />
+    <path
+      d="M154 100 A22 22 0 0 1 197 97"
+      fill="none"
+      stroke="#1E222B"
+      stroke-width="1.8"
+      stroke-linecap="round"
+    />
+    <!-- Front handlebar grip & headlight -->
+    <ellipse cx="163" cy="62" rx="3.5" ry="5.5" transform="rotate(-14 163 62)" fill="#FDE10F" stroke="#1E222B" stroke-width="1.8" />
+    <rect x="148" y="48" width="14" height="6" rx="3" fill="#1E222B" />
+
+    <!-- Rider seat, legs, torso & gripping arm -->
+    <path d="M104 88 H126 Q131 88 131 94 L129 108 H121 L122 95 H108 Z" fill="#285284" stroke="#1E222B" stroke-width="2" stroke-linejoin="round" />
+    <path d="M98 85 Q106 79 120 82 L123 89 H98 Z" fill="#1E222B" />
+    <path
+      d="M107 79 Q115 55 129 52 Q137 51 142 58 L133 81 H107 Z"
+      fill="#D4030B"
+      stroke="#1E222B"
+      stroke-width="2.1"
+      stroke-linejoin="round"
+    />
+    <path d="M132 59 L153 51" stroke="#1E222B" stroke-width="8" stroke-linecap="round" />
+    <path d="M132 59 L153 51" stroke="#F6C18E" stroke-width="4.5" stroke-linecap="round" />
+
+    <!-- Rider Head in Bright Yellow Colour -->
+    <circle cx="139" cy="34" r="14" fill="#FDE10F" stroke="#1E222B" stroke-width="2.2" />
+    <!-- Helmet visor, brim & gloss shine -->
+    <path d="M141 31 H152.5 Q153 38 146 40 H140 Q138 35.5 141 31 Z" fill="#1E222B" />
+    <path d="M141 29.5 H156.5" stroke="#E2C200" stroke-width="2.5" stroke-linecap="round" />
+    <path d="M129.5 30 Q133 23.5 140 23" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+  </g>
+
+  <!-- Crisp aligned caption centered cleanly beneath both wheels -->
+  <text
+    x="130"
+    y="149"
+    text-anchor="middle"
+    font-family="Arial, Helvetica, sans-serif"
+    font-size="11.5"
+    font-weight="900"
+    letter-spacing="1.2"
+    fill="#1E222B"
+  >NORO DELIVERY</text>
+</svg>

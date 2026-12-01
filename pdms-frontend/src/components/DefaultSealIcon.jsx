@@ -1,3 +1,6 @@
+import defaultSealImg from "./theme/default-seal.svg";
+import defaultSealMutedImg from "./theme/default-seal-muted.svg";
+
 function buildScallopPath(cx = 50, cy = 50, rMid = 40.5, amp = 4.3, lobes = 8, steps = 32) {
   const pts = [];
   for (let i = 0; i < steps; i++) {
@@ -26,8 +29,8 @@ function buildScallopPath(cx = 50, cy = 50, rMid = 40.5, amp = 4.3, lobes = 8, s
 const SCALLOP_SEAL_PATH = buildScallopPath();
 
 /**
- * 8-lobed verified seal checkmark badge modeled after Pin 1014998834749207103,
- * used on Saved Addresses for marking/displaying the default address.
+ * 8-lobed verified seal checkmark badge backed by ./theme/default-seal.svg
+ * and ./theme/default-seal-muted.svg.
  */
 export default function DefaultSealIcon({
   size = 22,
@@ -35,6 +38,33 @@ export default function DefaultSealIcon({
   checkColor = "#FFFFFF",
   className = "",
 }) {
+  if (checkColor.toLowerCase() === "#ffffff") {
+    if (fill.toLowerCase() === "#15803d") {
+      return (
+        <img
+          className={`default-seal-icon ${className}`.trim()}
+          src={defaultSealImg}
+          width={size}
+          height={size}
+          alt=""
+          aria-hidden="true"
+        />
+      );
+    }
+    if (fill === "currentColor" || fill.toLowerCase() === "#64748b") {
+      return (
+        <img
+          className={`default-seal-icon ${className}`.trim()}
+          src={defaultSealMutedImg}
+          width={size}
+          height={size}
+          alt=""
+          aria-hidden="true"
+        />
+      );
+    }
+  }
+
   return (
     <svg
       className={`default-seal-icon ${className}`.trim()}

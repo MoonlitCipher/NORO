@@ -10,7 +10,9 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { partnerApi } from "../../api/client";
-import DeliveredStampBadge from "../../components/DeliveredStampBadge";
+import OrderStatusStamp from "../../components/OrderStatusStamp";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function DeliveryHistory() {
   const navigate = useNavigate();
@@ -42,6 +44,7 @@ function DeliveryHistory() {
           <h1>Delivery History</h1>
           <p>Completed jobs archive</p>
         </div>
+        <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="form-page" style={{ padding: "16px" }}>
@@ -55,22 +58,7 @@ function DeliveryHistory() {
               <div key={order.id} className="form-card" style={{ padding: "16px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
                   <strong>{order.trackingNumber}</strong>
-                  {order.status === "DELIVERED" ? (
-                    <DeliveredStampBadge size={52} bgFill="#ffffff" label="Delivered" />
-                  ) : (
-                    <span
-                      style={{
-                        fontSize: "12px",
-                        padding: "2px 8px",
-                        borderRadius: "6px",
-                        background: "#fee2e2",
-                        color: "#991b1b",
-                        fontWeight: "bold",
-                      }}
-                    >
-                      {order.status}
-                    </span>
-                  )}
+                  <OrderStatusStamp status={order.status} size={52} bgFill="#ffffff" />
                 </div>
 
                 <p style={{ fontSize: "14px", margin: "4px 0", color: "#444" }}>
@@ -94,6 +82,7 @@ function DeliveryHistory() {
           </div>
         )}
       </main>
+      <PageHelpButton />
     </div>
   );
 }

@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { partnerApi } from "../../api/client";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function KYC() {
   const navigate = useNavigate();
@@ -66,6 +68,7 @@ function KYC() {
           <h1>KYC & Verification</h1>
           <p>Partner compliance documents</p>
         </div>
+        <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="form-page" style={{ padding: "16px" }}>
@@ -163,6 +166,7 @@ function KYC() {
           )}
         </section>
       </main>
+      <PageHelpButton />
     </div>
   );
 }

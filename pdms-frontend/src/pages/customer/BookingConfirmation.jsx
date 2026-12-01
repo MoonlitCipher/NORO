@@ -11,6 +11,8 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useBooking } from "../../context/BookingContext";
 import LiveTrackTruckIcon from "../../components/LiveTrackTruckIcon";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function BookingConfirmation() {
   const navigate = useNavigate();
@@ -27,6 +29,7 @@ function BookingConfirmation() {
     <div className="app">
       {/* HEADER */}
       <header className="confirmation-header">
+        <NoroHomeLogo className="page-header-logo" />
         <div className="success-icon">
           <CheckCircle size={52} />
         </div>
@@ -153,6 +156,7 @@ function BookingConfirmation() {
           View My Orders
         </button>
       </main>
+      <PageHelpButton order={booking.order || { trackingNumber }} />
     </div>
   );
 }

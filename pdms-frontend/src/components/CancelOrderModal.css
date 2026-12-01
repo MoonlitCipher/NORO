@@ -1,7 +1,7 @@
 .cancel-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: 1000;
   background: rgba(23, 23, 28, 0.54);
   display: flex;
   align-items: center;
@@ -59,6 +59,7 @@
 
 .cancel-cartoon-svg {
   width: min(100%, 250px);
+  aspect-ratio: 260 / 170;
   height: auto;
   display: block;
 }
@@ -149,10 +150,9 @@
   color: #3a3730;
 }
 
-.cancel-input-group textarea {
+.cancel-input-group textarea,
+.cancel-input-group input {
   width: 100%;
-  resize: vertical;
-  min-height: 62px;
   border: 1.5px solid #e1dccf;
   border-radius: 12px;
   padding: 10px 12px;
@@ -163,7 +163,17 @@
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.cancel-input-group textarea:focus {
+.cancel-input-group textarea {
+  resize: vertical;
+  min-height: 62px;
+}
+
+.cancel-input-group input {
+  height: 44px;
+}
+
+.cancel-input-group textarea:focus,
+.cancel-input-group input:focus {
   border-color: var(--noro-red);
   box-shadow: 0 0 0 3px rgba(212, 3, 11, 0.12);
 }

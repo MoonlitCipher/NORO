@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { adminApi } from "../../api/client";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function Partners() {
   const navigate = useNavigate();
@@ -59,6 +61,7 @@ function Partners() {
           <h1>Delivery Partners</h1>
           <p>KYC Verification & Fleet Management</p>
         </div>
+        <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="form-page" style={{ padding: "16px" }}>
@@ -156,6 +159,7 @@ function Partners() {
           <p>No partners registered.</p>
         )}
       </main>
+      <PageHelpButton />
     </div>
   );
 }

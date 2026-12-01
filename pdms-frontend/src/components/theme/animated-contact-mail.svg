@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="none">
+  <style>
+    @keyframes mailFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2.4px); }
+    }
+    @keyframes sealBeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.18); }
+    }
+    .mail-env { animation: mailFloat 2.6s ease-in-out infinite; }
+    .mail-dot { animation: sealBeat 2.6s ease-in-out infinite; transform-origin: 34px 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      .mail-env, .mail-dot { animation: none; }
+    }
+  </style>
+
+  <g class="mail-env">
+    <rect x="7" y="12" width="30" height="21" rx="4" fill="#FFFFFF" stroke="#1C1B1E" stroke-width="2.1" />
+    <path d="M8.5 14 L22 24.2 L35.5 14" fill="#FFF3BD" stroke="#1C1B1E" stroke-width="2" stroke-linejoin="round" />
+    <circle class="mail-dot" cx="34" cy="12" r="4" fill="#D4030B" stroke="#FFFFFF" stroke-width="1.5" />
+  </g>
+</svg>

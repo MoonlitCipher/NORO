@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { partnerApi, dispatchApi } from "../../api/client";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function DeliveryRequests() {
   const navigate = useNavigate();
@@ -60,13 +62,16 @@ function DeliveryRequests() {
           </div>
         </div>
 
-        <button
-          onClick={fetchJobs}
-          style={{ background: "none", border: "none", cursor: "pointer", color: "#171717" }}
-          title="Refresh"
-        >
-          <RefreshCw size={20} className={loading ? "animate-spin" : ""} />
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexShrink: 0 }}>
+          <button
+            onClick={fetchJobs}
+            style={{ background: "none", border: "none", cursor: "pointer", color: "#171717" }}
+            title="Refresh"
+          >
+            <RefreshCw size={20} className={loading ? "animate-spin" : ""} />
+          </button>
+          <NoroHomeLogo className="page-header-logo" />
+        </div>
       </header>
 
       <main className="form-page" style={{ padding: "16px" }}>
@@ -123,6 +128,7 @@ function DeliveryRequests() {
           </div>
         )}
       </main>
+      <PageHelpButton />
     </div>
   );
 }

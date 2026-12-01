@@ -12,11 +12,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .auth-page:has(.auth-panel) h1, .auth-page:has(.auth-panel) strong { font-family: "Manrope", "DM Sans", sans-serif; }
 
 .customer-app { min-height: 100vh; background: var(--paper); padding-bottom: 82px; }
-.customer-frame { width: min(100%, 780px); min-height: calc(100vh - 82px); margin: 0 auto; }
+.customer-frame { position: relative; width: min(100%, 780px); min-height: calc(100vh - 82px); margin: 0 auto; padding-bottom: 84px; }
+.customer-frame .page-help-btn { left: 18px; bottom: 16px; }
 .page-body { padding: 20px 18px 34px; }
 .eyebrow { display: block; margin-bottom: 5px; color: var(--red); font-size: 10px; font-weight: 800; letter-spacing: .13em; }
 .customer-app .page-header { min-height: 90px; display: grid; grid-template-columns: 42px minmax(0,1fr) 42px 42px; align-items: center; gap: 10px; padding: 18px; background: var(--ink); color: white; }
-.customer-app .page-header::after { content: ""; width: 42px; height: 42px; border-radius: 50%; background: url("/NORO.png") center / cover no-repeat; }
 .customer-app .page-header h1 { margin: 0; font-size: 21px; line-height: 1.2; }
 .customer-app .page-header .eyebrow { color: var(--yellow); }
 .header-spacer { width: 42px; }
@@ -233,7 +233,13 @@ input[type="checkbox"]:checked::after { transform: translateX(18px); }
 .timeline p { margin: 3px 0 0; display: grid; gap: 3px; }
 .timeline strong { font-size: 12px; }
 .timeline small { color: var(--muted); font-size: 9px; }
-.timeline .delivered-stamp-badge { margin-left: auto; align-self: center; }
+.timeline .delivered-stamp-badge,
+.timeline .cancelled-stamp-badge,
+.timeline .placed-stamp-badge,
+.timeline .in-transit-stamp-badge { margin-left: auto; align-self: center; }
+.eta-card .cancelled-stamp-badge,
+.eta-card .placed-stamp-badge,
+.eta-card .in-transit-stamp-badge { flex: 0 0 auto; }
 
 /* Account, notifications, support */
 .notification-list { display: grid; gap: 9px; }

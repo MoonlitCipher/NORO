@@ -1,24 +1,34 @@
 import { useState, useEffect } from "react";
 import {
   ArrowLeft,
-  Package,
   MapPin,
   CreditCard,
   Truck,
-  Clock3,
   Headphones,
   ChevronRight,
   Loader2,
-  XCircle,
-  AlertCircle,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ordersApi } from "../../api/client";
-import DeliveredStampBadge from "../../components/DeliveredStampBadge";
+import OrderStatusStamp from "../../components/OrderStatusStamp";
 import CancelOrderModal from "../../components/CancelOrderModal";
 import OrderSupportModal from "../../components/OrderSupportModal";
 import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
+import animatedParcelBoxImg from "../../components/theme/animated-parcel-box.svg";
 import "./OrderDetails.css";
+
+function formatPackageField(value, fallback = "") {
+  const raw = String(value || fallback).trim();
+  if (!raw) return "";
+  return raw
+    .toLowerCase()
+    .split("_")
+    .filter(Boolean)
+    .map((word) => word[0].toUpperCase() + word.slice(1))
+    .join(" ");
+}
 
 function OrderDetails() {
   const navigate = useNavigate();
@@ -104,6 +114,7 @@ function OrderDetails() {
           <h1>Order Details</h1>
           <p>{orderData.trackingNumber}</p>
         </div>
+        <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="order-details-page">
@@ -124,13 +135,11 @@ function OrderDetails() {
             </span>
           </div>
 
-          {orderData.status === "DELIVERED" ? (
-            <DeliveredStampBadge size={68} bgFill="#fffdf2" label="Delivered" />
-          ) : (
-            ["IN_TRANSIT", "OUT_FOR_DELIVERY", "PICKUP_IN_PROGRESS"].includes(orderData.status) && (
-              <span className="details-live-badge">LIVE</span>
-            )
-          )}
+          <OrderStatusStamp
+            status={orderData.status}
+            size={68}
+            bgFill="#fffdf2"
+          />
         </div>
 
         {/* DELIVERY ROUTE */}
@@ -171,7 +180,7 @@ function OrderDetails() {
         <section className="details-card">
           <div className="details-card-heading">
             <div className="details-heading-icon">
-              <Package size={18} />
+              <img src={animatedParcelBoxImg} width={26} height={26} alt="" aria-hidden="true" />
             </div>
             <h2>Package Details</h2>
           </div>
@@ -179,7 +188,7 @@ function OrderDetails() {
           <div className="details-grid">
             <div>
               <span>Package Type</span>
-              <strong>{orderData.packageType}</strong>
+              <strong>{formatPackageField(orderData.packageType, "Small Parcel")}</strong>
             </div>
 
             <div>
@@ -189,7 +198,13 @@ function OrderDetails() {
 
             <div>
               <span>Delivery Speed</span>
-              <strong>{orderData.deliverySpeed || "EXPRESS"}</strong>
+              <strong>
+                {orderData.deliverySpeed === "EXPRESS"
+                  ? "Express Delivery"
+                  : orderData.deliverySpeed === "STANDARD"
+                  ? "Standard Delivery"
+                  : formatPackageField(orderData.deliverySpeed, "Express Delivery")}
+              </strong>
             </div>
 
             <div>
@@ -277,6 +292,8 @@ function OrderDetails() {
           </span>
         </button>
       </main>
+
+      <PageHelpButton order={orderData} />
 
       <CancelOrderModal
         isOpen={showCancelModal}

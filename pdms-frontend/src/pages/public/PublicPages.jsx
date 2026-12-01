@@ -1,13 +1,15 @@
 import React from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { resolveNoroHomePath } from '../../utils/noroHome';
+import noroLogoImg from '../../components/theme/noro-logo.png';
+import HelpCartoonIcon from '../../components/HelpCartoonIcon';
+import { PageHelpButton } from '../../components/FloatingHelpWidget';
 import {
-  Package,
   Truck,
   ShieldCheck,
   Clock,
-  MapPin,
   ArrowRight,
-  HelpCircle,
   FileText,
   Mail,
   Phone,
@@ -16,6 +18,9 @@ import {
 
 export function PublicNavbar() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { user } = useAuth();
+  const logoHomePath = resolveNoroHomePath(pathname, user);
 
   return (
     <header style={{
@@ -31,14 +36,21 @@ export function PublicNavbar() {
       top: 0,
       zIndex: 100
     }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }} onClick={() => navigate('/')}>
-        <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#ed1c24', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Package size={20} color="#ffd21f" />
-        </div>
+      <button
+        type="button"
+        onClick={() => navigate(logoHomePath)}
+        style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', background: 'none', border: 'none', padding: 0 }}
+        aria-label="Go to NORO home"
+      >
+        <img
+          src={noroLogoImg}
+          alt="NORO"
+          style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover', display: 'block' }}
+        />
         <span style={{ fontSize: '20px', fontWeight: '800', color: '#fff', letterSpacing: '-0.5px' }}>
           NO<span style={{ color: '#ffd21f' }}>RO</span>
         </span>
-      </div>
+      </button>
 
       <nav style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center' }}>
         <Link to="/about" style={{ color: '#bbb', textDecoration: 'none', fontSize: '14px' }}>About</Link>
@@ -48,7 +60,29 @@ export function PublicNavbar() {
         <Link to="/faq" style={{ color: '#bbb', textDecoration: 'none', fontSize: '14px' }}>FAQ</Link>
       </nav>
 
-      <div style={{ display: 'flex', gap: '10px' }}>
+      <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent("noro:open-help"))}
+          aria-label="Get help"
+          title="Get help"
+          style={{
+            padding: '4px 10px 4px 6px',
+            borderRadius: '10px',
+            border: '1px solid #ffd21f',
+            background: '#ffd21f',
+            color: '#111',
+            fontWeight: '700',
+            fontSize: '12px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '5px',
+            cursor: 'pointer'
+          }}
+        >
+          <HelpCartoonIcon size={26} />
+          Get Help
+        </button>
         <button
           onClick={() => navigate('/customer/login')}
           style={{
@@ -124,12 +158,13 @@ function PageContainer({ title, subtitle, children }) {
   return (
     <div style={{ minHeight: '100vh', background: '#151515', color: '#eee', display: 'flex', flexDirection: 'column' }}>
       <PublicNavbar />
-      <main style={{ flex: 1, maxWidth: '900px', margin: '0 auto', padding: '48px 24px', width: '100%', boxSizing: 'border-box' }}>
+      <main style={{ flex: 1, maxWidth: '900px', margin: '0 auto', padding: '48px 24px 90px', width: '100%', boxSizing: 'border-box', position: 'relative' }}>
         <h1 style={{ fontSize: '32px', fontWeight: '800', color: '#fff', margin: '0 0 8px' }}>{title}</h1>
         {subtitle && <p style={{ fontSize: '16px', color: '#ffd21f', margin: '0 0 32px' }}>{subtitle}</p>}
         <div style={{ background: '#1c1c1c', border: '1px solid #282828', borderRadius: '16px', padding: '32px', lineHeight: 1.7 }}>
           {children}
         </div>
+        <PageHelpButton className="public-page-help-btn" />
       </main>
       <PublicFooter />
     </div>
@@ -209,6 +244,27 @@ export function ContactPage() {
           <h4 style={{ color: '#ffd21f' }}>Customer Support</h4>
           <p>Email: support@noro.delivery</p>
           <p>Hotline: 1800-NORO-PDMS</p>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("noro:open-help"))}
+            style={{
+              marginTop: '10px',
+              padding: '6px 12px',
+              borderRadius: '10px',
+              border: 'none',
+              background: '#ffd21f',
+              color: '#111',
+              fontWeight: '700',
+              fontSize: '13px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              cursor: 'pointer'
+            }}
+          >
+            <HelpCartoonIcon size={28} />
+            Open Help Center
+          </button>
         </div>
         <div>
           <h4 style={{ color: '#ed1c24' }}>Fleet Operations</h4>

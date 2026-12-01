@@ -6,11 +6,13 @@ import {
   useLocation,
 } from "react-router-dom";
 import ParticleBackground from "./components/ParticleBackground";
+import FloatingHelpWidget from "./components/FloatingHelpWidget";
 import { AuthProvider } from "./context/AuthContext";
 import { BookingProvider } from "./context/BookingContext";
 import { CustomerProvider } from "./customer/CustomerContext";
 
-// Comingsoon page
+// Landing
+import Landing from "./pages/landing/Landing";
 import ComingSoon from "./pages/landing/ComingSoon";
 // Public Informational Pages
 import {
@@ -83,10 +85,12 @@ export default function App() {
         <CustomerProvider>
           <BrowserRouter basename={import.meta.env.BASE_URL}>
             <Backdrop />
+            <FloatingHelpWidget />
 
             <Routes>
               {/* Landing & Public Routes */}
-              <Route path="/" element={<ComingSoon />} />
+              <Route path="/" element={<Landing />} />
+              <Route path="/coming-soon" element={<ComingSoon />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/services" element={<ServicesPage />} />
               <Route path="/how-it-works" element={<HowItWorksPage />} />

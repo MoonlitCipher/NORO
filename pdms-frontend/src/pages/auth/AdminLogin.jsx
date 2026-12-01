@@ -7,6 +7,8 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import ForgotPasswordModal from "../../components/ForgotPasswordModal";
 
 function AdminLogin() {
   const navigate = useNavigate();
@@ -16,6 +18,7 @@ function AdminLogin() {
   const [password, setPassword] = useState("Admin@123456");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -40,7 +43,7 @@ function AdminLogin() {
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-logo">
-          <img src="/NORO.png" alt="NORO" />
+          <NoroHomeLogo className="auth-logo-btn" />
         </div>
 
         <h1>Operations Console</h1>
@@ -90,12 +93,25 @@ function AdminLogin() {
             />
           </div>
 
+          <div className="forgot-row">
+            <button type="button" onClick={() => setForgotOpen(true)}>
+              Forgot Password?
+            </button>
+          </div>
+
           <button className="auth-btn" type="submit" disabled={loading}>
             {loading ? "Authenticating..." : "Sign In to Console"}
             <ArrowRight size={20} />
           </button>
         </form>
       </div>
+
+      <ForgotPasswordModal
+        isOpen={forgotOpen}
+        onClose={() => setForgotOpen(false)}
+        defaultIdentifier={identifier}
+        portalName="Operations Console"
+      />
     </div>
   );
 }

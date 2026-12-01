@@ -3,9 +3,6 @@ import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   CreditCard,
-  Smartphone,
-  Wallet,
-  Banknote,
   Check,
   ChevronRight,
   Loader2,
@@ -15,6 +12,61 @@ import {
 import { useBooking } from "../../context/BookingContext";
 import { useAuth } from "../../context/AuthContext";
 import { ordersApi, paymentsApi } from "../../api/client";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
+import paymentUpiLogo from "../../components/theme/payment-upi-logo.svg";
+import paymentCardLogo from "../../components/theme/payment-card-logo.svg";
+import paymentWalletLogo from "../../components/theme/payment-wallet-logo.svg";
+import paymentCashLogo from "../../components/theme/payment-cash-logo.svg";
+import paymentGpayLogo from "../../components/theme/payment-gpay-logo.svg";
+import paymentPhonePeLogo from "../../components/theme/payment-phonepe-logo.svg";
+import paymentPaytmLogo from "../../components/theme/payment-paytm-logo.svg";
+import paymentVisaLogo from "../../components/theme/payment-visa-logo.svg";
+import paymentMastercardLogo from "../../components/theme/payment-mastercard-logo.svg";
+import paymentRuPayLogo from "../../components/theme/payment-rupay-logo.svg";
+
+const PAYMENT_OPTIONS = [
+  {
+    id: "upi",
+    title: "UPI",
+    shortLabel: "UPI",
+    subtitle: "Google Pay, PhonePe, Paytm",
+    icon: paymentUpiLogo,
+    logos: [
+      { src: paymentGpayLogo, alt: "Google Pay" },
+      { src: paymentPhonePeLogo, alt: "PhonePe" },
+      { src: paymentPaytmLogo, alt: "Paytm" },
+    ],
+  },
+  {
+    id: "card",
+    title: "Credit / Debit Card",
+    shortLabel: "Card",
+    subtitle: "Visa, Mastercard, RuPay",
+    icon: paymentCardLogo,
+    logos: [
+      { src: paymentVisaLogo, alt: "Visa" },
+      { src: paymentMastercardLogo, alt: "Mastercard" },
+      { src: paymentRuPayLogo, alt: "RuPay" },
+    ],
+  },
+  {
+    id: "wallet",
+    title: "Wallet",
+    shortLabel: "Wallet",
+    subtitle: "Use your PDMS wallet balance",
+    icon: paymentWalletLogo,
+    logos: [{ src: paymentWalletLogo, alt: "PDMS Wallet", tag: "PDMS Wallet", square: true }],
+  },
+  {
+    id: "cash",
+    title: "Cash on Delivery",
+    shortLabel: "Cash",
+    subtitle: "Pay when the parcel is delivered",
+    icon: paymentCashLogo,
+    logos: [{ src: paymentCashLogo, alt: "Cash on Delivery", tag: "Pay at Door", square: true }],
+  },
+];
 
 function Payment() {
   const navigate = useNavigate();
@@ -26,6 +78,7 @@ function Payment() {
   const [error, setError] = useState("");
 
   const totalFare = booking.quote ? booking.quote.totalFareRupees : 160;
+  const selectedOption = PAYMENT_OPTIONS.find((opt) => opt.id === method) || PAYMENT_OPTIONS[0];
 
   const loadRazorpayScript = () => {
     return new Promise((resolve) => {
@@ -170,6 +223,7 @@ function Payment() {
           <h1>Payment</h1>
           <p>Choose your payment method</p>
         </div>
+        <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="form-page">
@@ -210,89 +264,57 @@ function Payment() {
             </div>
           </div>
 
-          {/* UPI */}
-          <div
-            className={`payment-option ${method === "upi" ? "selected" : ""}`}
-            onClick={() => setMethod("upi")}
-          >
-            <div className="payment-option-icon">
-              <Smartphone size={22} />
-            </div>
+          {PAYMENT_OPTIONS.map((option) => {
+            const isSelected = method === option.id;
+            return (
+              <button
+                type="button"
+                key={option.id}
+                className={`payment-option ${isSelected ? "selected" : ""}`}
+                onClick={() => setMethod(option.id)}
+                aria-pressed={isSelected}
+              >
+                <div className="payment-option-icon">
+                  <img
+                    src={option.icon}
+                    width={25}
+                    height={25}
+                    alt=""
+                    aria-hidden="true"
+                    className="payment-option-svg"
+                  />
+                </div>
 
-            <div className="payment-option-info">
-              <strong>UPI</strong>
-              <span>Google Pay, PhonePe, Paytm</span>
-            </div>
+                <div className="payment-option-info">
+                  <strong>{option.title}</strong>
+                  <span>{option.subtitle}</span>
 
-            {method === "upi" && (
-              <div className="payment-check">
-                <Check size={16} />
-              </div>
-            )}
-          </div>
+                  <div className="payment-logo-strip">
+                    {option.logos.map((logo) => (
+                      <span
+                        key={logo.alt}
+                        className={`payment-brand-chip${logo.tag ? " has-tag" : ""}`}
+                        title={logo.alt}
+                      >
+                        <img
+                          src={logo.src}
+                          alt={logo.alt}
+                          className={`payment-brand-mark${logo.square ? " is-square" : ""}`}
+                        />
+                        {logo.tag && <em>{logo.tag}</em>}
+                      </span>
+                    ))}
+                  </div>
+                </div>
 
-          {/* CARD */}
-          <div
-            className={`payment-option ${method === "card" ? "selected" : ""}`}
-            onClick={() => setMethod("card")}
-          >
-            <div className="payment-option-icon">
-              <CreditCard size={22} />
-            </div>
-
-            <div className="payment-option-info">
-              <strong>Credit / Debit Card</strong>
-              <span>Visa, Mastercard, RuPay</span>
-            </div>
-
-            {method === "card" && (
-              <div className="payment-check">
-                <Check size={16} />
-              </div>
-            )}
-          </div>
-
-          {/* WALLET */}
-          <div
-            className={`payment-option ${method === "wallet" ? "selected" : ""}`}
-            onClick={() => setMethod("wallet")}
-          >
-            <div className="payment-option-icon">
-              <Wallet size={22} />
-            </div>
-
-            <div className="payment-option-info">
-              <strong>Wallet</strong>
-              <span>Use your PDMS wallet balance</span>
-            </div>
-
-            {method === "wallet" && (
-              <div className="payment-check">
-                <Check size={16} />
-              </div>
-            )}
-          </div>
-
-          {/* CASH */}
-          <div
-            className={`payment-option ${method === "cash" ? "selected" : ""}`}
-            onClick={() => setMethod("cash")}
-          >
-            <div className="payment-option-icon">
-              <Banknote size={22} />
-            </div>
-
-            <div className="payment-option-info">
-              <strong>Cash on Delivery</strong>
-              <span>Pay when the parcel is delivered</span>
-            </div>
-
-            {method === "cash" && (
-              <div className="payment-check">
-                <Check size={16} />
-              </div>
-            )}
-          </div>
+                {isSelected && (
+                  <div className="payment-check">
+                    <Check size={16} />
+                  </div>
+                )}
+              </button>
+            );
+          })}
         </section>
 
         {/* ORDER SUMMARY */}
@@ -310,11 +332,15 @@ function Payment() {
 
           <div className="fare-row">
             <span>Payment Method</span>
-            <strong>
-              {method === "upi" && "UPI"}
-              {method === "card" && "Card"}
-              {method === "wallet" && "Wallet"}
-              {method === "cash" && "Cash"}
+            <strong className="payment-summary-value">
+              <img
+                src={selectedOption.icon}
+                width={17}
+                height={17}
+                alt=""
+                aria-hidden="true"
+              />
+              <span>{selectedOption.shortLabel}</span>
             </strong>
           </div>
 
@@ -349,6 +375,7 @@ function Payment() {
           <LockKeyhole size={14} aria-hidden="true" /> Your payment information is secure
         </p>
       </main>
+      <PageHelpButton />
     </div>
   );
 }

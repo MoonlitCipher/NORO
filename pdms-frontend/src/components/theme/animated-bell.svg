@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="none">
+  <style>
+    @keyframes bellSwing {
+      0%, 58%, 100% { transform: rotate(0deg) scale(1); }
+      10% { transform: rotate(-16deg) scale(1.04); }
+      20% { transform: rotate(15deg) scale(1.06); }
+      30% { transform: rotate(-11deg) scale(1.03); }
+      40% { transform: rotate(8deg) scale(1.01); }
+      48% { transform: rotate(-4deg) scale(1); }
+    }
+    @keyframes bellClapperSwing {
+      0%, 58%, 100% { transform: translateX(0); }
+      12% { transform: translateX(2.4px); }
+      22% { transform: translateX(-2.4px); }
+      32% { transform: translateX(1.6px); }
+      42% { transform: translateX(-1.2px); }
+    }
+    @keyframes bellRipple {
+      0%, 5% { transform: scale(0.55); opacity: 0; }
+      16% { transform: scale(0.95); opacity: 0.85; }
+      42%, 100% { transform: scale(1.32); opacity: 0; }
+    }
+    @keyframes bellWaves {
+      0%, 8%, 50%, 100% { opacity: 0; transform: scale(0.84); }
+      16%, 34% { opacity: 1; transform: scale(1.04); }
+    }
+    .bell-swing-group {
+      animation: bellSwing 2.6s ease-in-out infinite;
+      transform-origin: 22px 8px;
+    }
+    .bell-clapper-ball {
+      animation: bellClapperSwing 2.6s ease-in-out infinite;
+    }
+    .bell-ripple-ring {
+      animation: bellRipple 2.6s ease-out infinite;
+      transform-origin: 22px 22px;
+    }
+    .bell-wave-left {
+      animation: bellWaves 2.6s ease-in-out infinite;
+      transform-origin: 11px 15px;
+    }
+    .bell-wave-right {
+      animation: bellWaves 2.6s ease-in-out infinite;
+      transform-origin: 33px 15px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .bell-swing-group, .bell-clapper-ball, .bell-ripple-ring, .bell-wave-left, .bell-wave-right {
+        animation: none;
+      }
+    }
+  </style>
+
+  <circle cx="22" cy="22" r="17" fill="none" stroke="rgba(255, 255, 255, 0.85)" stroke-width="2.6" class="bell-ripple-ring" />
+  <path d="M11 11 A13 13 0 0 0 7.2 19.5" fill="none" stroke="#D4030B" stroke-width="2.6" stroke-linecap="round" class="bell-wave-left" />
+  <path d="M33 11 A13 13 0 0 1 36.8 19.5" fill="none" stroke="#D4030B" stroke-width="2.6" stroke-linecap="round" class="bell-wave-right" />
+
+  <g class="bell-swing-group">
+    <circle cx="22" cy="31" r="3.1" fill="#E8640C" stroke="#1C1B1E" stroke-width="1.7" class="bell-clapper-ball" />
+    <path d="M19.8 8.5 C14.5 9.5 11.8 14.5 11.8 22.8 L9.5 27.6 L13 28.2 L14.5 22.8 C14.5 15 17 10 21 8.5 Z" fill="#D4D8DF" stroke="#1C1B1E" stroke-width="1.5" stroke-linejoin="round" />
+    <circle cx="22" cy="7.8" r="2.4" fill="#2F3238" stroke="#1C1B1E" stroke-width="1.6" />
+    <path d="M22 9.4 C16.4 9.4 13.5 14 13.5 22 L11.2 27.8 L32.8 27.8 L30.5 22 C30.5 14 27.6 9.4 22 9.4 Z" fill="#2F3238" stroke="#1C1B1E" stroke-width="1.8" stroke-linejoin="round" />
+    <path d="M16 14.5 Q18.5 12.2 22 12" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.85" />
+  </g>
+</svg>
+

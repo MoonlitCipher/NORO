@@ -3,6 +3,14 @@ import { MapPin, Navigation, Compass, AlertTriangle, Loader2 } from 'lucide-reac
 
 const GOOGLE_MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
+function createMapPinDataUrl(fillColor) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="42" viewBox="0 0 32 42"><path d="M16 1C8.27 1 2 7.27 2 15c0 10.5 14 25.5 14 25.5S30 25.5 30 15C30 7.27 23.73 1 16 1z" fill="${fillColor}" stroke="#171717" stroke-width="2"/><circle cx="16" cy="15" r="5.5" fill="#ffffff"/></svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
+const PICKUP_PIN_ICON = createMapPinDataUrl('#16a34a');
+const DROP_PIN_ICON = createMapPinDataUrl('#D4030B');
+
 /**
  * GoogleMapPicker — Reusable Google Maps Platform Interactive Picker
  * Features:
@@ -126,7 +134,7 @@ export function GoogleMapPicker({
           position: { lat, lng },
           map: mapInstanceRef.current,
           title: 'Pickup Location',
-          icon: 'https://maps.google.com/mapfiles/ms/icons/green-dot.png',
+          icon: PICKUP_PIN_ICON,
           draggable: true,
         });
 
@@ -153,7 +161,7 @@ export function GoogleMapPicker({
           position: { lat, lng },
           map: mapInstanceRef.current,
           title: 'Destination Location',
-          icon: 'https://maps.google.com/mapfiles/ms/icons/red-dot.png',
+          icon: DROP_PIN_ICON,
           draggable: true,
         });
 

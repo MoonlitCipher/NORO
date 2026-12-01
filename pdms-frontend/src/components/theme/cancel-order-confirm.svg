@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 170" fill="none">
+  <style>
+    @keyframes cartoonBoxWobble {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-3px) rotate(-1.6deg); }
+    }
+    @keyframes cartoonCourierBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2.5px); }
+    }
+    @keyframes cartoonBlink {
+      0%, 46%, 50%, 96%, 100% { transform: scaleY(1); }
+      48%, 98% { transform: scaleY(0.12); }
+    }
+    @keyframes cartoonQuestionFloat {
+      0%, 100% { transform: translateY(0) rotate(-4deg); }
+      50% { transform: translateY(-5px) rotate(4deg); }
+    }
+    @keyframes cartoonSignSwing {
+      0%, 100% { transform: rotate(-4deg); }
+      50% { transform: rotate(5deg); }
+    }
+    @keyframes cartoonCloudFloat {
+      0%, 100% { transform: translateX(-3px); }
+      50% { transform: translateX(4px); }
+    }
+    .cartoon-box-wobble { animation: cartoonBoxWobble 2.2s ease-in-out infinite; transform-origin: 80px 148px; }
+    .cartoon-courier-rig { animation: cartoonCourierBob 2.4s ease-in-out infinite; transform-origin: 164px 144px; }
+    .cartoon-blink-eyes { animation: cartoonBlink 4s ease-in-out infinite; transform-origin: center; }
+    .cartoon-question-float { animation: cartoonQuestionFloat 1.9s ease-in-out infinite; transform-origin: 48px 54px; }
+    .cartoon-sign-arm { animation: cartoonSignSwing 1.8s ease-in-out infinite; transform-origin: 182px 88px; }
+    .cancel-cloud-drift { animation: cartoonCloudFloat 4.5s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .cartoon-box-wobble, .cartoon-courier-rig, .cartoon-blink-eyes, .cartoon-question-float, .cartoon-sign-arm, .cancel-cloud-drift { animation: none; }
+    }
+  </style>
+
+  <circle cx="130" cy="88" r="72" fill="#FFEBD4" />
+  <g class="cancel-cloud-drift" opacity="0.72" fill="#FFFFFF">
+    <path d="M40 46 Q46 36 58 38 Q66 30 76 38 Q84 38 84 46 Z" />
+    <path d="M180 54 Q185 45 196 47 Q203 40 212 47 Q219 47 219 54 Z" />
+  </g>
+  <ellipse cx="128" cy="152" rx="84" ry="8" fill="rgba(28, 27, 30, 0.1)" />
+  <g stroke-linecap="round" stroke-width="2.6">
+    <path d="M36 66 L44 66 M40 62 L40 70" stroke="#D4030B" />
+    <path d="M214 34 L222 34 M218 30 L218 38" stroke="#FDE10F" />
+    <path d="M222 96 L228 96 M225 93 L225 99" stroke="#3898EC" />
+  </g>
+
+  <g class="cartoon-box-wobble">
+    <path d="M108 92 L123 86 L123 140 L108 148 Z" fill="#C5894B" stroke="#1C1B1E" stroke-width="2.8" stroke-linejoin="round" />
+    <rect x="52" y="92" width="56" height="56" rx="5" fill="#E4AF72" stroke="#1C1B1E" stroke-width="2.8" />
+    <path d="M58 100 L58 118" stroke="#F8D8AF" stroke-width="3.2" stroke-linecap="round" />
+    <path d="M52 92 L41 80 L82 78 L82 92 Z" fill="#F0C289" stroke="#1C1B1E" stroke-width="2.8" stroke-linejoin="round" />
+    <path d="M108 92 L123 79 L95 77 L82 92 Z" fill="#D49B5D" stroke="#1C1B1E" stroke-width="2.8" stroke-linejoin="round" />
+    <rect x="74" y="92" width="12" height="13" fill="#D4030B" stroke="#1C1B1E" stroke-width="2.2" />
+    <g class="cartoon-blink-eyes">
+      <ellipse cx="69" cy="118" rx="5.2" ry="6.2" fill="#FFFFFF" stroke="#1C1B1E" stroke-width="2.2" />
+      <ellipse cx="91" cy="118" rx="5.2" ry="6.2" fill="#FFFFFF" stroke="#1C1B1E" stroke-width="2.2" />
+      <circle cx="70" cy="119" r="2.6" fill="#1C1B1E" />
+      <circle cx="92" cy="119" r="2.6" fill="#1C1B1E" />
+      <circle cx="71" cy="117.6" r="0.9" fill="#FFFFFF" />
+      <circle cx="93" cy="117.6" r="0.9" fill="#FFFFFF" />
+    </g>
+    <path d="M63 109 Q68 106 73 109" fill="none" stroke="#1C1B1E" stroke-width="2.2" stroke-linecap="round" />
+    <path d="M87 109 Q92 106 97 109" fill="none" stroke="#1C1B1E" stroke-width="2.2" stroke-linecap="round" />
+    <ellipse cx="80" cy="131" rx="3.4" ry="2.6" fill="#1C1B1E" />
+    <g class="cartoon-question-float">
+      <circle cx="48" cy="54" r="10.5" fill="#FFFFFF" stroke="#1C1B1E" stroke-width="2.4" />
+      <text x="48" y="58.5" text-anchor="middle" font-size="13" font-weight="900" fill="#D4030B" font-family="Arial, sans-serif">?</text>
+    </g>
+  </g>
+
+  <g class="cartoon-courier-rig">
+    <rect x="150" y="116" width="11" height="24" rx="4" fill="#2A548E" stroke="#1C1B1E" stroke-width="2.8" />
+    <rect x="167" y="116" width="11" height="24" rx="4" fill="#2A548E" stroke="#1C1B1E" stroke-width="2.8" />
+    <ellipse cx="154" cy="144" rx="9" ry="5" fill="#1C1B1E" />
+    <ellipse cx="174" cy="144" rx="9" ry="5" fill="#1C1B1E" />
+    <path d="M148 145 L161 145 M167 145 L181 145" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" />
+    <path d="M144 82 Q164 76 184 82 L187 118 Q187 122 181 122 L147 122 Q141 122 141 118 Z" fill="#D4030B" stroke="#1C1B1E" stroke-width="2.8" stroke-linejoin="round" />
+    <text x="164" y="104" text-anchor="middle" font-size="11" font-weight="900" fill="#FDE10F" font-family="Arial, sans-serif">NORO</text>
+    <g class="cartoon-sign-arm">
+      <path d="M182 88 L200 72" stroke="#F6C18E" stroke-width="9" stroke-linecap="round" />
+      <path d="M182 88 L200 72" stroke="#1C1B1E" stroke-width="2.8" stroke-linecap="round" />
+      <line x1="200" y1="68" x2="200" y2="94" stroke="#1C1B1E" stroke-width="3.2" stroke-linecap="round" />
+      <circle cx="200" cy="56" r="15" fill="#D4030B" stroke="#1C1B1E" stroke-width="2.8" />
+      <path d="M194 50 L206 62 M206 50 L194 62" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" />
+    </g>
+    <path d="M145 88 L130 98" stroke="#1C1B1E" stroke-width="12" stroke-linecap="round" />
+    <path d="M145 88 L130 98" stroke="#F6C18E" stroke-width="7" stroke-linecap="round" />
+    <circle cx="129" cy="98" r="5" fill="#F6C18E" stroke="#1C1B1E" stroke-width="2.5" />
+    <circle cx="141" cy="59" r="5" fill="#F6C18E" stroke="#1C1B1E" stroke-width="2.6" />
+    <circle cx="187" cy="59" r="5" fill="#F6C18E" stroke="#1C1B1E" stroke-width="2.6" />
+    <ellipse cx="164" cy="58" rx="22" ry="20" fill="#F6C18E" stroke="#1C1B1E" stroke-width="2.8" />
+    <ellipse cx="149" cy="64" rx="4.2" ry="2.6" fill="#F48A7E" opacity="0.65" />
+    <ellipse cx="179" cy="64" rx="4.2" ry="2.6" fill="#F48A7E" opacity="0.65" />
+    <g class="cartoon-blink-eyes">
+      <circle cx="156" cy="57" r="2.7" fill="#1C1B1E" />
+      <circle cx="172" cy="57" r="2.7" fill="#1C1B1E" />
+      <circle cx="157" cy="56" r="0.9" fill="#FFFFFF" />
+      <circle cx="173" cy="56" r="0.9" fill="#FFFFFF" />
+    </g>
+    <path d="M158 67 Q164 64 170 67" fill="none" stroke="#1C1B1E" stroke-width="2.4" stroke-linecap="round" />
+    <path d="M141 49 C142 30 154 24 164 24 C174 24 186 30 187 49 Z" fill="#FDE10F" stroke="#1C1B1E" stroke-width="2.8" stroke-linejoin="round" />
+    <path d="M149 42 Q153 31 163 29" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" />
+    <path d="M140 49 Q164 41 191 51 Q164 53 140 49 Z" fill="#E2C200" stroke="#1C1B1E" stroke-width="2.6" stroke-linejoin="round" />
+  </g>
+</svg>
+

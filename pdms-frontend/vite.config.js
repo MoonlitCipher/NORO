@@ -2,7 +2,10 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  base: '/NORO/',
+  base:
+    process.env.GITHUB_WORKFLOW === 'Deploy NORO to GitHub Pages'
+      ? '/NORO/'
+      : '/',
   plugins: [react()],
   server: {
     // Expose on all interfaces so the app is reachable from mobile/tablets

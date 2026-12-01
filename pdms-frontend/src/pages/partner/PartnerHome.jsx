@@ -14,6 +14,9 @@ import {
 import { useNavigate } from "react-router-dom";
 import { partnerApi, earningsApi } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
+import OrderStatusStamp from "../../components/OrderStatusStamp";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function PartnerHome() {
   const navigate = useNavigate();
@@ -80,26 +83,29 @@ function PartnerHome() {
           <p>Welcome, {partnerName}</p>
         </div>
 
-        <button
-          onClick={handleToggleOnline}
-          disabled={toggling}
-          style={{
-            background: isOnline ? "#22c55e" : "#ef4444",
-            color: "#fff",
-            border: "none",
-            borderRadius: "20px",
-            padding: "8px 16px",
-            display: "flex",
-            alignItems: "center",
-            gap: "6px",
-            fontWeight: "bold",
-            fontSize: "13px",
-            cursor: "pointer",
-          }}
-        >
-          <Power size={16} />
-          {toggling ? "Updating..." : isOnline ? "ONLINE" : "OFFLINE"}
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexShrink: 0 }}>
+          <button
+            onClick={handleToggleOnline}
+            disabled={toggling}
+            style={{
+              background: isOnline ? "#22c55e" : "#ef4444",
+              color: "#fff",
+              border: "none",
+              borderRadius: "20px",
+              padding: "8px 16px",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              fontWeight: "bold",
+              fontSize: "13px",
+              cursor: "pointer",
+            }}
+          >
+            <Power size={16} />
+            {toggling ? "Updating..." : isOnline ? "ONLINE" : "OFFLINE"}
+          </button>
+          <NoroHomeLogo className="page-header-logo" />
+        </div>
       </header>
 
       <main className="form-page" style={{ padding: "16px" }}>
@@ -149,7 +155,7 @@ function PartnerHome() {
               <span style={{ fontSize: "12px", fontWeight: "bold", color: "#D4030B", textTransform: "uppercase" }}>
                 ● Active Delivery Task
               </span>
-              <span className="status-badge">{activeJob.status.replace(/_/g, " ")}</span>
+              <OrderStatusStamp status={activeJob.status} size={52} bgFill="#ffffff" />
             </div>
 
             <h2 style={{ fontSize: "17px", margin: "4px 0" }}>{activeJob.trackingNumber}</h2>
@@ -230,6 +236,7 @@ function PartnerHome() {
           </div>
         </div>
       </main>
+      <PageHelpButton />
     </div>
   );
 }

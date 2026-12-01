@@ -4,7 +4,6 @@ import {
   ChevronRight,
   Truck,
   CheckCircle,
-  Clock3,
   XCircle,
   Loader2,
   Package,
@@ -12,6 +11,10 @@ import {
 import { useNavigate } from "react-router-dom";
 import { ordersApi } from "../../api/client";
 import DeliveredStampBadge from "../../components/DeliveredStampBadge";
+import CancelledStampBadge from "../../components/CancelledStampBadge";
+import OrderStatusStamp, { InTransitStampBadge } from "../../components/OrderStatusStamp";
+import NoroHomeLogo from "../../components/NoroHomeLogo";
+import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 const FILTER_LABELS = {
   all: "All Orders",
@@ -41,6 +44,10 @@ function formatOrderStatus(status) {
       return "Picked Up";
     case "OUT_FOR_DELIVERY":
       return "Out for Delivery";
+    case "DELIVERED":
+      return "Delivered";
+    case "CANCELLED":
+      return "Cancelled";
     case "IN_TRANSIT":
     default:
       return "In Transit";
@@ -88,25 +95,14 @@ function Orders() {
     return true;
   });
 
-  const renderStatusVisual = (status) => {
-    if (status === "DELIVERED") {
-      return <DeliveredStampBadge size={62} bgFill="#ffffff" label="Delivered" />;
-    }
-    if (status === "CANCELLED") {
-      return (
-        <span className="order-status cancelled-status">
-          <XCircle size={13} />
-          Cancelled
-        </span>
-      );
-    }
-    return (
-      <span className="order-status transit">
-        <Clock3 size={13} />
-        {formatOrderStatus(status)}
-      </span>
-    );
-  };
+  const renderStatusVisual = (status) => (
+    <OrderStatusStamp
+      status={status}
+      size={62}
+      bgFill="#ffffff"
+      label={formatOrderStatus(status)}
+    />
+  );
 
   const renderLeadingIcon = (status) => {
     if (status === "DELIVERED") return <CheckCircle size={22} />;
@@ -129,6 +125,7 @@ function Orders() {
           <h1>My Orders</h1>
           <p>View and manage your deliveries</p>
         </div>
+        <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="orders-page">
@@ -145,6 +142,11 @@ function Orders() {
             className={`filter-btn ${filter === "active" ? "active" : ""}`}
             onClick={() => setFilter("active")}
           >
+            <InTransitStampBadge
+              size={18}
+              color={filter === "active" ? "#ffffff" : "#1d4ed8"}
+              label="Active"
+            />
             Active
           </button>
 
@@ -165,6 +167,11 @@ function Orders() {
             className={`filter-btn ${filter === "cancelled" ? "active" : ""}`}
             onClick={() => setFilter("cancelled")}
           >
+            <CancelledStampBadge
+              size={18}
+              color={filter === "cancelled" ? "#ffffff" : "#dc2626"}
+              label="Cancelled"
+            />
             Cancelled
           </button>
         </div>
@@ -282,6 +289,7 @@ function Orders() {
           </div>
         )}
       </main>
+      <PageHelpButton />
     </div>
   );
 }
