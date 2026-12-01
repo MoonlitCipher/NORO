@@ -194,6 +194,9 @@ function Landing() {
             Get Started
             <Arrow />
           </Link>
+          <Link className="lp-btn lp-btn-lg lp-secondary" to="/login">
+            Sign In
+          </Link>
         </div>
       </div>
     </main>

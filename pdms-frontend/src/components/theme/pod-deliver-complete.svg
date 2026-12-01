@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 170" fill="none">
+  <style>
+    @keyframes podParcelFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes podStampBounce {
+      0%, 100% { transform: scale(1) rotate(-8deg); }
+      50% { transform: scale(1.07) rotate(-4deg); }
+    }
+    @keyframes podSparkle {
+      0%, 100% { opacity: 0.4; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.12); }
+    }
+    .pod-box-rig { animation: podParcelFloat 2.3s ease-in-out infinite; transform-origin: 122px 98px; }
+    .pod-seal-badge { animation: podStampBounce 2s ease-in-out infinite; transform-origin: 178px 66px; }
+    .pod-sparks { animation: podSparkle 1.7s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .pod-box-rig, .pod-seal-badge, .pod-sparks { animation: none; }
+    }
+  </style>
+
+  <circle cx="130" cy="86" r="72" fill="#EAF9F0" />
+  <ellipse cx="130" cy="148" rx="78" ry="8" fill="rgba(23, 23, 23, 0.1)" />
+
+  <g class="pod-sparks" stroke-linecap="round" stroke-width="2.5">
+    <path d="M46 58 L54 58 M50 54 L50 62" stroke="#F59E0B" />
+    <path d="M206 106 L214 106 M210 102 L210 110" stroke="#16A34A" />
+    <path d="M62 114 L68 114 M65 111 L65 117" stroke="#D4030B" />
+  </g>
+
+  <g class="pod-box-rig">
+    <!-- Parcel cardboard body -->
+    <rect x="76" y="66" width="90" height="72" rx="12" fill="#D7A972" stroke="#171717" stroke-width="2.6" />
+    <rect x="136" y="66" width="30" height="72" rx="10" fill="#B8844F" opacity="0.55" />
+    <rect x="110" y="66" width="22" height="72" fill="#F2D59B" stroke="#171717" stroke-width="1.8" />
+    <rect x="86" y="106" width="28" height="16" rx="4" fill="#FFFFFF" stroke="#171717" stroke-width="1.6" />
+    <rect x="90" y="111" width="20" height="5" rx="2" fill="#D4030B" />
+  </g>
+
+  <!-- Green POD Verified Seal -->
+  <g class="pod-seal-badge">
+    <circle cx="178" cy="64" r="24" fill="#16A34A" stroke="#FFFFFF" stroke-width="3" />
+    <circle cx="178" cy="64" r="19" fill="none" stroke="#BBF7D0" stroke-width="1.4" stroke-dasharray="3 2" />
+    <path d="M168.5 64.5 L175 71 L188 57.5" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>
+

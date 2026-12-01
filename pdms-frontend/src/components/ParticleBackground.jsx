@@ -94,8 +94,19 @@ function drawLocationPin(ctx, x, y, sc, t, phase) {
   ctx.restore();
 }
 
-/** Paint soft pale-grey mountain peaks & distant city skyline baked onto static canvas. */
-function drawStaticBackdrop(ctx, w, h, hillY) {
+const SKYLINE_TOWERS = [
+  { xr: 0.08, wr: 0.055, hr: 0.24, spire: false, hasPin: false, phase: 0.4 },
+  { xr: 0.20, wr: 0.045, hr: 0.30, spire: true, hasPin: true, phase: 0.9 },
+  { xr: 0.32, wr: 0.065, hr: 0.22, spire: false, hasPin: false, phase: 1.5 },
+  { xr: 0.47, wr: 0.050, hr: 0.34, spire: true, hasPin: true, phase: 0 },
+  { xr: 0.60, wr: 0.060, hr: 0.25, spire: false, hasPin: false, phase: 2.1 },
+  { xr: 0.72, wr: 0.048, hr: 0.31, spire: true, hasPin: true, phase: 1.8 },
+  { xr: 0.84, wr: 0.058, hr: 0.23, spire: false, hasPin: false, phase: 2.6 },
+  { xr: 0.95, wr: 0.046, hr: 0.27, spire: false, hasPin: false, phase: 3.1 },
+];
+
+/** Paint soft off-white sky and distant low-contrast mountain ridges onto static sky canvas. */
+function drawStaticSkyAndRidge(ctx, w, h) {
   ctx.fillStyle = C.sky;
   ctx.fillRect(0, 0, w, h);
 
@@ -112,24 +123,21 @@ function drawStaticBackdrop(ctx, w, h, hillY) {
   ctx.lineTo(w + 20, baseMidY);
   ctx.closePath();
   ctx.fill();
+}
 
-  // Soft minimalist urban towers & mountain foothills (matching pin light-grey layer)
-  const towers = [
-    { xr: 0.14, wr: 0.055, hr: 0.24, spire: false },
-    { xr: 0.22, wr: 0.045, hr: 0.30, spire: true },
-    { xr: 0.33, wr: 0.065, hr: 0.22, spire: false },
-    { xr: 0.51, wr: 0.050, hr: 0.34, spire: true },
-    { xr: 0.61, wr: 0.060, hr: 0.25, spire: false },
-    { xr: 0.72, wr: 0.048, hr: 0.31, spire: true },
-    { xr: 0.82, wr: 0.058, hr: 0.23, spire: false },
-    { xr: 0.91, wr: 0.046, hr: 0.27, spire: false },
-  ];
+/** Draw scrolling skyline buildings and synchronized red location pin marks linked to scooter motion. */
+function drawMovingSkylineAndPins(ctx, w, h, scrollPx, sc, t) {
+  const baseMidY = h * 0.85;
+  const wrapSpan = Math.max(w + 180, 960);
 
-  for (const tw of towers) {
+  for (const tw of SKYLINE_TOWERS) {
     const bw = Math.max(26, w * tw.wr);
     const bh = h * tw.hr;
-    const bx = w * tw.xr - bw * 0.5;
+    const rawCenter = tw.xr * wrapSpan - scrollPx;
+    const wrappedCenter = ((rawCenter % wrapSpan) + wrapSpan) % wrapSpan - 90;
+    const bx = wrappedCenter - bw * 0.5;
     const by = baseMidY - bh;
+
     ctx.fillStyle = C.midSil;
     ctx.fillRect(bx, by, bw, bh);
 
@@ -148,9 +156,19 @@ function drawStaticBackdrop(ctx, w, h, hillY) {
     for (let wy = by + 10; wy < baseMidY - 25; wy += 11) {
       ctx.fillRect(bx + 6, wy, bw - 12, 2.5);
     }
-  }
 
-  // Main curved foreground mountain dome along bottom of screen
+    if (tw.hasPin) {
+      const pinX = bx + bw * 0.5;
+      const pinY = by - bh * 0.26 - 12 * sc;
+      drawLocationPin(ctx, pinX, pinY, sc * 0.9, t, tw.phase);
+    }
+  }
+}
+
+/** Paint foreground curved mountain dome & road shoulder onto transparent-top foreground layer. */
+function drawStaticMountainHill(ctx, w, h, hillY) {
+  ctx.clearRect(0, 0, w, h);
+
   ctx.beginPath();
   ctx.moveTo(-20, h + 10);
   for (let x = -20; x <= w + 20; x += 12) {
@@ -176,18 +194,6 @@ function drawStaticBackdrop(ctx, w, h, hillY) {
     ctx.lineTo(x, hillY(x) + 1.5);
   }
   ctx.stroke();
-
-  // Subtle dashed center path inside the mountain crest curve
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
-  ctx.lineWidth = 2;
-  ctx.setLineDash([16, 16]);
-  ctx.beginPath();
-  ctx.moveTo(-20, hillY(-20) + 14);
-  for (let x = -10; x <= w + 20; x += 12) {
-    ctx.lineTo(x, hillY(x) + 14);
-  }
-  ctx.stroke();
-  ctx.setLineDash([]);
 }
 
 /** Kick-scooter wheel with metallic rim, rotating spoke lugs, and dark fender clearance. */
@@ -586,7 +592,9 @@ export default function ParticleBackground() {
 
     let progress = 0.14;
     let wheelRot = 0;
+    let worldScrollPx = 0;
     let bgCanvas = null;
+    let hillCanvas = null;
 
     // Active falling/bouncing parcels and tiny dust puffs along the mountain curve
     const fallingParcels = [];
@@ -608,11 +616,6 @@ export default function ParticleBackground() {
       { xr: 0.85, yr: 0.48, sc: 0.72, speed: 7.5 },
     ];
 
-    const pins = [
-      { xr: 0.51, hrOff: -0.36, phase: 0 },
-      { xr: 0.72, hrOff: -0.31, phase: 1.8 },
-    ];
-
     const rebuildStatic = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       w = window.innerWidth;
@@ -629,7 +632,16 @@ export default function ParticleBackground() {
       const bgCtx = bgCanvas.getContext("2d");
       if (bgCtx) {
         bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        drawStaticBackdrop(bgCtx, w, h, getHillY);
+        drawStaticSkyAndRidge(bgCtx, w, h);
+      }
+
+      hillCanvas = document.createElement("canvas");
+      hillCanvas.width = canvas.width;
+      hillCanvas.height = canvas.height;
+      const hillCtx = hillCanvas.getContext("2d");
+      if (hillCtx) {
+        hillCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawStaticMountainHill(hillCtx, w, h, getHillY);
       }
     };
 
@@ -644,21 +656,39 @@ export default function ParticleBackground() {
       }
 
       const sc = clamp(Math.min(w, h) / 680, 0.62, 1.16);
+      const span = w + 240 * sc;
+      const linearSpeed = span / CROSS_DURATION;
+      worldScrollPx += linearSpeed * 0.26 * dt;
 
       // Gentle drifting clouds in off-white sky
       for (const cl of clouds) {
-        const cx = ((w * cl.xr + t * cl.speed) % (w + 160)) - 80;
+        const cx = ((w * cl.xr - worldScrollPx * 0.12 + t * cl.speed) % (w + 160) + (w + 160)) % (w + 160) - 80;
         drawCloud(ctx, cx, h * cl.yr, cl.sc * sc);
       }
 
-      // Bobbing NORO location pins over skyline/mountain landmarks
-      for (const pin of pins) {
-        drawLocationPin(ctx, w * pin.xr, h * (0.82 + pin.hrOff), sc * 0.9, t, pin.phase);
+      // Skyline landmarks and orange-red location pin marks moving according to scooter progress
+      drawMovingSkylineAndPins(ctx, w, h, worldScrollPx, sc, t);
+
+      if (hillCanvas) {
+        ctx.drawImage(hillCanvas, 0, 0, w, h);
       }
+
+      // Animated dashed road lane moving subtly beneath the riding scooter
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([16, 16]);
+      ctx.lineDashOffset = (worldScrollPx * 1.35) % 32;
+      ctx.beginPath();
+      ctx.moveTo(-20, getHillY(-20) + 14);
+      for (let x = -10; x <= w + 20; x += 12) {
+        ctx.lineTo(x, getHillY(x) + 14);
+      }
+      ctx.stroke();
+      ctx.restore();
 
       // Advance kick-scooter horizontally across mountain & compute exact two-wheel surface fit
       progress = (progress + dt / CROSS_DURATION) % 1;
-      const span = w + 240 * sc;
       const scootyX = lerp(-120 * sc, w + 120 * sc, progress);
 
       const rearX = scootyX - 32 * sc;
@@ -668,7 +698,6 @@ export default function ParticleBackground() {
       const scootyY = (yR + yF) * 0.5 + 1.5; // +1.5px nestles tyres crisply into road surface
       const theta = Math.atan2(yF - yR, frontX - rearX);
 
-      const linearSpeed = span / CROSS_DURATION;
       wheelRot += (linearSpeed * dt) / (16 * sc);
 
       // Parcel drop timing & backpack wobble anticipation while riding onscreen

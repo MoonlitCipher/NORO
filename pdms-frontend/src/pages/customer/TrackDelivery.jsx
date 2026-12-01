@@ -18,6 +18,7 @@ import DeliveredStampBadge from "../../components/DeliveredStampBadge";
 import OrderStatusStamp from "../../components/OrderStatusStamp";
 import NoroHomeLogo from "../../components/NoroHomeLogo";
 import { PageHelpButton } from "../../components/FloatingHelpWidget";
+import { formatDuration } from "../../utils/formatDuration";
 
 function TrackDelivery() {
   const navigate = useNavigate();
@@ -153,7 +154,7 @@ function TrackDelivery() {
 
           <div>
             <span>Estimated Arrival</span>
-            <strong>{trackingData.estimatedDurationMins || 18} minutes</strong>
+            <strong>{formatDuration(trackingData.estimatedDurationMins, 18)}</strong>
           </div>
 
           <div className="eta-live" style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "11px" }}>
@@ -272,7 +273,7 @@ function TrackDelivery() {
 
                 <div className="timeline-copy">
                   <strong>Delivered</strong>
-                  <span>Estimated {trackingData.estimatedDurationMins || 18} mins</span>
+                  <span>Estimated {formatDuration(trackingData.estimatedDurationMins, 18)}</span>
                 </div>
 
                 <div className="timeline-stamp-slot">

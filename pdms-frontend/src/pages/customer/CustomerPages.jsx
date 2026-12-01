@@ -35,6 +35,8 @@ import {
   X,
 } from "lucide-react";
 import { calculateDeliveryFare, useCustomer } from "../../customer/CustomerContext";
+import { useAuth } from "../../context/AuthContext";
+import { submitSupportTicket } from "../../utils/supportTickets";
 import {
   AddressRoute,
   BookingProgress,
@@ -2245,6 +2247,7 @@ export function AddressesPage() {
 export function SupportPage() {
   const location = useLocation();
   const { orders } = useCustomer();
+  const { user } = useAuth();
   const initialOrderId = location.state?.orderId;
   const [selectedOrder, setSelectedOrder] = useState(
     initialOrderId || (orders[0]?.id ? `${orders[0].id} · ${orders[0].status}` : "NR-48219 · In transit")
@@ -2253,6 +2256,7 @@ export function SupportPage() {
   const [otherIssue, setOtherIssue] = useState("");
   const [description, setDescription] = useState("");
   const [supportError, setSupportError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
 
@@ -2265,8 +2269,9 @@ export function SupportPage() {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (issueType === "Something else" && !otherIssue.trim()) {
       setSupportError("Please specify what you need.");
       return;
@@ -2276,7 +2281,22 @@ export function SupportPage() {
       return;
     }
     setSupportError("");
-    setSent(true);
+    setSubmitting(true);
+    try {
+      const subject = issueType === "Something else" ? otherIssue.trim() : issueType;
+      const tracking = selectedOrder ? selectedOrder.split(" · ")[0].trim() : undefined;
+      await submitSupportTicket({
+        subject,
+        message: description.trim(),
+        orderId: tracking,
+        trackingNumber: tracking,
+        priority: "MEDIUM",
+        user,
+      });
+      setSent(true);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const showToast = (msg) => {
@@ -2318,6 +2338,9 @@ export function SupportPage() {
                 value={selectedOrder}
                 onChange={(e) => setSelectedOrder(e.target.value)}
               >
+                {initialOrderId && !orders.some((o) => o.id === initialOrderId) && (
+                  <option value={initialOrderId}>{initialOrderId}</option>
+                )}
                 {orders.map((o) => (
                   <option key={o.id} value={`${o.id} · ${o.status}`}>
                     {o.id} · {o.status} ({o.from} → {o.to})
@@ -2374,8 +2397,8 @@ export function SupportPage() {
               </p>
             )}
 
-            <button className="primary-button" type="submit">
-              Submit ticket
+            <button className="primary-button" type="submit" disabled={submitting}>
+              {submitting ? "Submitting..." : "Submit ticket"}
               <ArrowRight size={18} />
             </button>
           </form>

@@ -8,6 +8,7 @@ import {
   LogIn,
   LogOut,
   Mail,
+  MessageSquare,
   Phone,
   ShieldCheck,
   Sliders,
@@ -17,7 +18,11 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { resolveNoroHomePath } from "../utils/noroHome";
+import {
+  isAdminOrOpsRole,
+  resolveNoroHomePath,
+  UNIFIED_LOGIN_PATH,
+} from "../utils/noroHome";
 import DefaultSealIcon from "./DefaultSealIcon";
 import FoldedMapLocationIcon from "./FoldedMapLocationIcon";
 import HelpCartoonIcon from "./HelpCartoonIcon";
@@ -41,14 +46,15 @@ function getInitials(name = "") {
 }
 
 function getRoleConfig(targetPath, user) {
-  if (targetPath === "/admin" || user?.role === "ADMIN") {
+  if (targetPath === "/admin" || isAdminOrOpsRole(user?.role)) {
     return {
-      roleLabel: "Administrator",
-      fallbackName: "NORO Operations Admin",
-      loginPath: "/admin/login",
+      roleLabel: user?.role === "OPERATIONS" ? "Operations Manager" : "Administrator",
+      fallbackName: user?.role === "OPERATIONS" ? "NORO Operations Desk" : "NORO Operations Admin",
+      loginPath: UNIFIED_LOGIN_PATH,
       hubLabel: "Central Dispatch Desk",
       options: [
         { label: "Manage Orders", desc: "Dispatch & status board", path: "/admin/orders", icon: ClipboardList },
+        { label: "Support Tickets", desc: "Review & solve tickets", path: "/admin/tickets", icon: MessageSquare },
         { label: "Live Fleet Tracking", desc: "Real-time courier map", path: "/admin/tracking", icon: Truck },
         { label: "Partner Approvals", desc: "Driver KYC & roster", path: "/admin/partners", icon: Users },
         { label: "Pricing & Settlements", desc: "Rates & partner payouts", path: "/admin/pricing", icon: Sliders },
@@ -60,7 +66,7 @@ function getRoleConfig(targetPath, user) {
     return {
       roleLabel: "Delivery Partner",
       fallbackName: "NORO Delivery Partner",
-      loginPath: "/partner/login",
+      loginPath: UNIFIED_LOGIN_PATH,
       hubLabel: "Nagercoil Delivery Zone",
       options: [
         { label: "Job Requests", desc: "Claim nearby deliveries", path: "/partner/requests", icon: ClipboardList },
@@ -74,7 +80,7 @@ function getRoleConfig(targetPath, user) {
   return {
     roleLabel: "Customer Account",
     fallbackName: "Devi Kumar",
-    loginPath: "/customer/login",
+    loginPath: UNIFIED_LOGIN_PATH,
     hubLabel: "Nagercoil, Tamil Nadu",
     options: [
       { label: "My Account & Profile", desc: "Personal info & settings", path: "/customer/profile", icon: User },
@@ -184,7 +190,7 @@ export default function NoroHomeLogo({ className = "page-header-logo" }) {
       setLoggingOut(false);
       setMenuOpen(false);
       setConfirmLogout(false);
-      navigate(roleCfg.loginPath);
+      navigate(UNIFIED_LOGIN_PATH, { replace: true });
     }
   };
 

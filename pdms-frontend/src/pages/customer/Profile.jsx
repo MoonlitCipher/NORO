@@ -67,7 +67,7 @@ function Profile() {
     setLoggingOut(true);
     try {
       await logout();
-      navigate("/customer/login");
+      navigate("/customer/login", { replace: true });
     } finally {
       setLoggingOut(false);
     }

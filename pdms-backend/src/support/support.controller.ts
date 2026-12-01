@@ -5,14 +5,15 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { SupportService } from './support.service';
 import { CreateTicketDto, ReplyTicketDto } from './dto/support.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
-import { Role } from '@prisma/client';
+import { Role, TicketPriority, TicketStatus } from '@prisma/client';
 import { RolesGuard } from '../common/guards/roles.guard';
 
 @ApiTags('Support Tickets')
@@ -32,8 +33,14 @@ export class SupportController {
 
   @Get('tickets')
   @ApiOperation({ summary: 'List support tickets (filtered by role)' })
-  async getTickets(@CurrentUser() user: { id: string; role: Role }) {
-    return this.supportService.getTickets(user);
+  @ApiQuery({ name: 'status', enum: TicketStatus, required: false })
+  @ApiQuery({ name: 'priority', enum: TicketPriority, required: false })
+  async getTickets(
+    @CurrentUser() user: { id: string; role: Role },
+    @Query('status') status?: TicketStatus,
+    @Query('priority') priority?: TicketPriority,
+  ) {
+    return this.supportService.getTickets(user, { status, priority });
   }
 
   @UseGuards(RolesGuard)

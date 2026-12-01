@@ -9,6 +9,7 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import NoroHomeLogo from "../../components/NoroHomeLogo";
 import ForgotPasswordModal from "../../components/ForgotPasswordModal";
+import { getDashboardPathForRole } from "../../utils/noroHome";
 
 function AdminLogin() {
   const navigate = useNavigate();
@@ -27,11 +28,7 @@ function AdminLogin() {
 
     try {
       const res = await login(identifier, password);
-      if (res.user.role !== "ADMIN" && res.user.role !== "OPERATIONS") {
-        setError("Access restricted. This account does not possess administrator privileges.");
-        return;
-      }
-      navigate("/admin");
+      navigate(getDashboardPathForRole(res?.user?.role), { replace: true });
     } catch (err) {
       setError(err.message || "Invalid administrator credentials");
     } finally {

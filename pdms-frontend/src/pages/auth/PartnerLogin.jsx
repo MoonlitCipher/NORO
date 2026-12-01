@@ -9,6 +9,7 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import NoroHomeLogo from "../../components/NoroHomeLogo";
 import ForgotPasswordModal from "../../components/ForgotPasswordModal";
+import { getDashboardPathForRole } from "../../utils/noroHome";
 
 function PartnerLogin() {
   const navigate = useNavigate();
@@ -27,11 +28,7 @@ function PartnerLogin() {
 
     try {
       const res = await login(phone, password);
-      if (res.user.role !== "PARTNER") {
-        setError("This account is not registered as a delivery partner.");
-        return;
-      }
-      navigate("/partner");
+      navigate(getDashboardPathForRole(res?.user?.role), { replace: true });
     } catch (err) {
       setError(err.message || "Invalid login credentials");
     } finally {

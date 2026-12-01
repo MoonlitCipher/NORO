@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   CreditCard,
   Loader2,
+  MessageSquare,
   Package,
   RefreshCw,
   Sliders,
@@ -61,6 +62,13 @@ const modules = [
     icon: CreditCard,
     href: "/admin/settlements",
     tone: "green",
+  },
+  {
+    title: "Support tickets",
+    description: "Review and solve customer & partner tickets",
+    icon: MessageSquare,
+    href: "/admin/tickets",
+    tone: "amber",
   },
 ];
 

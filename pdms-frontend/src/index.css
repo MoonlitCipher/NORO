@@ -1192,6 +1192,7 @@ main {
 
 .register-text button {
   padding: 0;
+  margin-left: 5px;
 }
 
 
@@ -2110,61 +2111,142 @@ main {
 }
 
 .payment-option {
+  width: 100%;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 10px;
-  border: 1px solid #e2e2e2;
-  border-radius: 14px;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1.5px solid #e5e2d8;
+  border-radius: 15px;
+  background: #ffffff;
+  text-align: left;
+  font-family: inherit;
   margin-top: 10px;
   cursor: pointer;
-  transition: 0.2s;
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.payment-option:hover {
+  border-color: #d4c9a8;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(17, 24, 39, 0.05);
 }
 
 .payment-option.selected {
   border: 2px solid var(--noro-red);
   background: #fff8d9;
+  box-shadow: 0 6px 18px rgba(212, 3, 11, 0.08);
 }
 
 .payment-option-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
   background: #fff3bd;
   color: var(--noro-red);
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+}
+
+.payment-option-svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+  object-fit: contain;
 }
 
 .payment-option-info {
   flex: 1;
+  min-width: 0;
 }
 
-.payment-option-info strong,
-.payment-option-info span {
+.payment-option-info > strong,
+.payment-option-info > span {
   display: block;
 }
 
-.payment-option-info strong {
-  font-size: 14px;
+.payment-option-info > strong {
+  font-size: 17px;
+  font-weight: 800;
+  color: #171717;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 
-.payment-option-info span {
-  font-size: 11px;
-  color: #777;
-  margin-top: 3px;
+.payment-option-info > span {
+  font-size: 12px;
+  color: #6b7280;
+  margin-top: 2px;
+}
+
+.payment-logo-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.payment-option-info .payment-brand-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  margin-top: 0;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: #f8f7f3;
+  border: 1px solid #ece7dc;
+}
+
+.payment-brand-mark {
+  display: block;
+  width: auto;
+  max-width: 40px;
+  height: 13px;
+  object-fit: contain;
+}
+
+.payment-brand-mark.is-square {
+  width: 14px;
+  height: 14px;
+}
+
+.payment-brand-chip em {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #4b5563;
+  white-space: nowrap;
+}
+
+.payment-summary-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .payment-check {
-  width: 25px;
-  height: 25px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--noro-red);
   color: white;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+  margin-left: auto;
+  border: 1.5px solid var(--noro-red);
+}
+
+.payment-check.unselected {
+  background: transparent;
+  border-color: #d4cfc3;
+  color: transparent;
 }
 
 .secure-payment {
@@ -4709,7 +4791,491 @@ body.has-particles #root {
 
 @media (prefers-reduced-motion: reduce) {
   .profile-page .profile-card,
-  .profile-section {
+  .profile-section,
+  .noro-anim-card,
+  .noro-live-beacon::after,
+  .noro-payout-shimmer::after,
+  .noro-progress-step.is-active .noro-step-dot {
     animation: none !important;
+  }
+}
+
+/* ============================================================
+   PARTNER PORTAL ANIMATIONS, STEPPER, MODALS & POD
+============================================================ */
+@keyframes noroCardRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes noroBeaconRipple {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes noroCardShine {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  55%,
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+.noro-anim-card {
+  animation: noroCardRise 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.noro-banner-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 14px;
+  animation: noroCardRise 0.25s ease-out both;
+}
+
+.noro-banner-alert.is-success {
+  background: #ecfdf3;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.noro-banner-alert.is-error {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.noro-live-beacon {
+  position: relative;
+  display: inline-flex;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.noro-live-beacon::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  animation: noroBeaconRipple 1.6s ease-out infinite;
+}
+
+.noro-partner-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  border-radius: 999px;
+  padding: 8px 15px;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.noro-partner-status-pill:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+}
+
+.noro-partner-hero-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 15px 18px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #fffdf4 0%, #fff5cf 100%);
+  border: 1px solid #f5de8a;
+  margin-bottom: 16px;
+}
+
+.noro-partner-hero-copy {
+  min-width: 0;
+}
+
+.noro-partner-hero-copy strong {
+  display: block;
+  font-size: 15px;
+  color: #171717;
+  margin-bottom: 3px;
+}
+
+.noro-partner-hero-copy small {
+  display: block;
+  font-size: 12px;
+  color: #6b6355;
+}
+
+.noro-partner-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.noro-partner-stat-tile {
+  background: #ffffff;
+  border: 1px solid #ece7dc;
+  border-radius: 15px;
+  padding: 12px 13px;
+  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.03);
+  min-width: 0;
+}
+
+.noro-partner-stat-tile span {
+  display: block;
+  font-size: 11px;
+  color: #78716c;
+  font-weight: 700;
+}
+
+.noro-partner-stat-tile strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 800;
+  color: #171717;
+  margin-top: 3px;
+}
+
+.noro-partner-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.noro-partner-quick-card {
+  text-align: center;
+  cursor: pointer;
+  padding: 18px 14px;
+  border: 1px solid #ece7dc;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.noro-partner-quick-card:hover {
+  transform: translateY(-3px);
+  border-color: #fde10f;
+  box-shadow: 0 10px 24px rgba(17, 24, 39, 0.08);
+}
+
+.noro-job-card {
+  background: #ffffff;
+  border: 1px solid #ece7dc;
+  border-top: 4px solid #fde10f;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  min-width: 0;
+}
+
+.noro-job-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(17, 24, 39, 0.09);
+}
+
+.noro-job-card-head,
+.noro-job-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.noro-job-route-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13.5px;
+  color: #374151;
+  min-width: 0;
+}
+
+.noro-job-route-row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.noro-payout-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #171717 0%, #2a2a2a 100%);
+  color: #ffffff;
+  border-radius: 18px;
+  padding: 22px 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 12px 28px rgba(17, 24, 39, 0.16);
+}
+
+.noro-payout-shimmer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 35%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(253, 225, 15, 0.09), transparent);
+  animation: noroCardShine 5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.noro-progress-rail {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.noro-progress-step {
+  background: #ffffff;
+  border: 1px solid #ece7dc;
+  border-radius: 13px;
+  padding: 10px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #78716c;
+  min-width: 0;
+}
+
+.noro-progress-step.is-done {
+  background: #ecfdf3;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.noro-progress-step.is-active {
+  background: #fff9db;
+  border-color: #facc15;
+  color: #171717;
+}
+
+.noro-step-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  background: #f3f4f6;
+  flex-shrink: 0;
+}
+
+.noro-progress-step.is-done .noro-step-dot {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.noro-progress-step.is-active .noro-step-dot {
+  background: #d4030b;
+  color: #ffffff;
+}
+
+.noro-photo-upload-box {
+  border: 1.5px dashed #d6cfc0;
+  border-radius: 14px;
+  background: #faf9f5;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.noro-photo-upload-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  border: 1px solid #ddd6c7;
+  background: #ffffff;
+  color: #171717;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.noro-photo-preview-wrap {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #e5e0d5;
+  background: #ffffff;
+}
+
+.noro-photo-preview-wrap img {
+  display: block;
+  width: 100%;
+  max-height: 170px;
+  object-fit: cover;
+}
+
+.noro-photo-remove-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(23, 23, 23, 0.8);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+/* ============================================================
+   UNIFIED AUTH PORTAL TABS & TICKET CONSOLE
+============================================================ */
+.auth-role-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border-radius: 13px;
+  background: #f3f1ea;
+  border: 1px solid #e6e1d5;
+  margin-bottom: 18px;
+}
+
+.auth-role-tab {
+  border: none;
+  border-radius: 9px;
+  padding: 9px 6px;
+  background: transparent;
+  color: #57534e;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.auth-role-tab.is-active {
+  background: #171717;
+  color: #fde10f;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+}
+
+.tickets-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.tickets-filter-pill {
+  border: 1px solid #e4dfd2;
+  background: #ffffff;
+  color: #44403c;
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tickets-filter-pill.is-active {
+  background: #171717;
+  color: #fde10f;
+  border-color: #171717;
+}
+
+.ticket-console-card {
+  background: #ffffff;
+  border: 1px solid #ece7dc;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ticket-console-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ticket-badge-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ticket-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+@media (max-width: 540px) {
+  .noro-partner-stat-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .noro-partner-stat-tile {
+    padding: 10px 9px;
+  }
+
+  .noro-partner-stat-tile strong {
+    font-size: 16px;
+  }
+
+  .noro-progress-rail {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-role-tabs {
+    gap: 4px;
+  }
+
+  .auth-role-tab {
+    font-size: 11px;
+    padding: 8px 4px;
   }
 }

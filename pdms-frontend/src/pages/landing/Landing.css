@@ -117,6 +117,13 @@ html.lp-lock #root{
   transition:background .18s ease,transform .18s ease;
 }
 .lp-primary:hover{background:#ffeb55}
+.lp-secondary{
+  background:var(--glass-fill);color:var(--ink);
+  border:1px solid rgba(255,255,255,.24);
+  padding-left:calc(18.2 * var(--u));padding-right:calc(18.2 * var(--u));
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.lp-secondary:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.45)}
 .lp-btn-lg .lp-arw{width:calc(13 * var(--u));height:calc(10.8 * var(--u))}
 
 .lp a:focus-visible{outline:2px solid #fde10f;outline-offset:3px;border-radius:99px}
@@ -146,7 +153,7 @@ html.lp-lock #root{
     height:max(44px, calc(39 * var(--u)));border-radius:max(22px, calc(19.5 * var(--u)));
     font-size:max(15px, calc(13.3 * var(--u)));gap:max(10px, calc(9 * var(--u)));
   }
-  .lp-primary{padding-left:max(21px, calc(18.2 * var(--u)));padding-right:max(22px, calc(19.2 * var(--u)))}
+  .lp-primary,.lp-secondary{padding-left:max(21px, calc(18.2 * var(--u)));padding-right:max(22px, calc(19.2 * var(--u)))}
   .lp-btn-lg .lp-arw{width:max(14px, calc(13 * var(--u)));height:max(11.6px, calc(10.8 * var(--u)))}
 
 }
@@ -170,7 +177,7 @@ html.lp-lock #root{
   .lp-sub br{display:none}
   .lp-ctas{margin-top:24px;gap:10px;transform:none;flex-wrap:wrap}
   .lp-btn-lg{height:46px;border-radius:23px;font-size:15px;gap:9px}
-  .lp-primary{padding-left:20px;padding-right:21px}
+  .lp-primary,.lp-secondary{padding-left:20px;padding-right:21px}
   .lp-btn-lg .lp-arw{width:13px;height:11px}
 }
 
@@ -236,6 +243,7 @@ html.lp-lock #root{
 .lp.lp-anim.lp-go .lp-logo{animation:lpLogoIn .62s var(--e-soft) .46s both}
 .lp.lp-anim.lp-go .lp-sub{animation:lpSubIn .85s var(--e-reveal) .58s both}
 .lp.lp-anim.lp-go .lp-ctas .lp-primary{animation:lpPillIn .70s var(--e-reveal) .90s both}
+.lp.lp-anim.lp-go .lp-ctas .lp-secondary{animation:lpPillIn .70s var(--e-reveal) .98s both}
 
 @media (max-width:552px){
   .lp.lp-anim.lp-go .lp-sub{animation-name:lpSubInFlat}

@@ -16,6 +16,7 @@ import OrderSupportModal from "../../components/OrderSupportModal";
 import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
 import NoroHomeLogo from "../../components/NoroHomeLogo";
 import { PageHelpButton } from "../../components/FloatingHelpWidget";
+import { formatDuration } from "../../utils/formatDuration";
 import animatedParcelBoxImg from "../../components/theme/animated-parcel-box.svg";
 import "./OrderDetails.css";
 
@@ -209,7 +210,7 @@ function OrderDetails() {
 
             <div>
               <span>Estimated Duration</span>
-              <strong>{orderData.estimatedDurationMins || 20} mins</strong>
+              <strong>{formatDuration(orderData.estimatedDurationMins, 20)}</strong>
             </div>
           </div>
         </section>

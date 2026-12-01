@@ -4,6 +4,7 @@ import HelpCartoonIcon from "./HelpCartoonIcon";
 import OrderSupportModal from "./OrderSupportModal";
 
 const HIDDEN_HELP_PREFIXES = [
+  "/login",
   "/customer/login",
   "/customer/register",
   "/partner/login",

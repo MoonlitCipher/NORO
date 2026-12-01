@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 170" fill="none">
+  <style>
+    @keyframes jobRide {
+      0%, 100% { transform: translateY(0) rotate(-1deg); }
+      50% { transform: translateY(-3px) rotate(1deg); }
+    }
+    @keyframes jobWheelSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes jobFlagWave {
+      0%, 100% { transform: rotate(-6deg); }
+      50% { transform: rotate(7deg); }
+    }
+    @keyframes jobSpeedLine {
+      0%, 100% { transform: translateX(0); opacity: 0.7; }
+      50% { transform: translateX(-8px); opacity: 1; }
+    }
+    .job-scooter { animation: jobRide 1.3s ease-in-out infinite; transform-origin: 132px 124px; }
+    .job-wheel-rear { animation: jobWheelSpin 1.1s linear infinite; transform-origin: 86px 128px; }
+    .job-wheel-front { animation: jobWheelSpin 1.1s linear infinite; transform-origin: 162px 128px; }
+    .job-check { animation: jobFlagWave 1.8s ease-in-out infinite; transform-origin: 194px 58px; }
+    .job-wind { animation: jobSpeedLine 1.1s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .job-scooter, .job-wheel-rear, .job-wheel-front, .job-check, .job-wind { animation: none; }
+    }
+  </style>
+
+  <circle cx="130" cy="86" r="72" fill="#FFF8D6" />
+  <ellipse cx="128" cy="146" rx="84" ry="8" fill="rgba(23, 23, 23, 0.11)" />
+
+  <g class="job-wind" stroke="#D4030B" stroke-width="2.5" stroke-linecap="round">
+    <line x1="34" y1="86" x2="58" y2="86" />
+    <line x1="26" y1="100" x2="52" y2="100" />
+    <line x1="40" y1="114" x2="60" y2="114" />
+  </g>
+
+  <g class="job-scooter">
+    <!-- Courier bag with NORO Delivery label -->
+    <rect x="64" y="64" width="38" height="36" rx="8" fill="#D4030B" stroke="#171717" stroke-width="2.4" />
+    <rect x="68" y="75" width="30" height="14" rx="4" fill="#FDE10F" />
+    <text x="83" y="85" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="8.2" font-weight="900" fill="#171717">NORO</text>
+
+    <!-- Courier torso + yellow helmet -->
+    <path d="M106 86 C106 72 122 70 128 84 L136 102 L112 104 Z" fill="#00A98F" stroke="#171717" stroke-width="2.2" />
+    <circle cx="118" cy="54" r="14" fill="#FDE10F" stroke="#171717" stroke-width="2.4" />
+    <rect x="118" y="49" width="14" height="8" rx="4" fill="#171717" />
+    <path d="M124 84 L148 80" stroke="#171717" stroke-width="4" stroke-linecap="round" />
+
+    <!-- Red scooter body + black handle -->
+    <path d="M74 114 Q102 104 128 110 L146 76 L156 78 L164 118 L78 122 Z" fill="#ED1C24" stroke="#171717" stroke-width="2.4" stroke-linejoin="round" />
+    <path d="M142 74 L158 74" stroke="#171717" stroke-width="3.6" stroke-linecap="round" />
+    <circle cx="159" cy="83" r="4.5" fill="#FDE10F" stroke="#171717" stroke-width="1.8" />
+
+    <!-- Wheels in black -->
+    <circle cx="86" cy="128" r="14" fill="#171717" />
+    <circle cx="86" cy="128" r="6" fill="#E5E7EB" />
+    <g class="job-wheel-rear" stroke="#171717" stroke-width="1.6">
+      <line x1="86" y1="122" x2="86" y2="134" />
+      <line x1="80" y1="128" x2="92" y2="128" />
+    </g>
+
+    <circle cx="162" cy="128" r="14" fill="#171717" />
+    <circle cx="162" cy="128" r="6" fill="#E5E7EB" />
+    <g class="job-wheel-front" stroke="#171717" stroke-width="1.6">
+      <line x1="162" y1="122" x2="162" y2="134" />
+      <line x1="156" y1="128" x2="168" y2="128" />
+    </g>
+  </g>
+
+  <g class="job-check">
+    <circle cx="194" cy="58" r="20" fill="#16A34A" stroke="#FFFFFF" stroke-width="3" />
+    <path d="M185.5 58.5 L191.5 64.5 L203 52" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>
+

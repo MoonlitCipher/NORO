@@ -1,15 +1,17 @@
 import { useEffect } from "react";
 import {
   BrowserRouter,
+  Navigate,
   Routes,
   Route,
   useLocation,
 } from "react-router-dom";
 import ParticleBackground from "./components/ParticleBackground";
 import FloatingHelpWidget from "./components/FloatingHelpWidget";
-import { AuthProvider } from "./context/AuthContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import { BookingProvider } from "./context/BookingContext";
 import { CustomerProvider } from "./customer/CustomerContext";
+import { getDashboardPathForRole, UNIFIED_LOGIN_PATH } from "./utils/noroHome";
 
 // Landing
 import Landing from "./pages/landing/Landing";
@@ -64,6 +66,29 @@ import AdminOrders from "./pages/admin/Orders";
 import AdminLiveTracking from "./pages/admin/LiveTracking";
 import AdminPricing from "./pages/admin/Pricing";
 import AdminSettlements from "./pages/admin/Settlements";
+import AdminTickets from "./pages/admin/Tickets";
+
+/* Prevent Partner, Admin, or Operations sessions from landing on Customer routes first */
+function CustomerGuard({ children }) {
+  const { user } = useAuth();
+  if (user?.role && user.role !== "CUSTOMER") {
+    return <Navigate to={getDashboardPathForRole(user.role)} replace />;
+  }
+  return children;
+}
+
+/* Require an authenticated user whose role matches the portal; send logged-out users to unified Sign In */
+function RoleGuard({ roles, children }) {
+  const { user, loading } = useAuth();
+  if (!user) {
+    if (loading) return null;
+    return <Navigate to={UNIFIED_LOGIN_PATH} replace />;
+  }
+  if (!roles.includes(user.role)) {
+    return <Navigate to={getDashboardPathForRole(user.role)} replace />;
+  }
+  return children;
+}
 
 /* Bright particle backdrop on every page except the landing hero (which has its own video) */
 function Backdrop() {
@@ -99,43 +124,45 @@ export default function App() {
               <Route path="/terms" element={<TermsPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
 
-              {/* Customer Routes */}
+              {/* Unified Login & Customer Routes */}
+              <Route path="/login" element={<CustomerLogin />} />
               <Route path="/customer/login" element={<CustomerLogin />} />
               <Route path="/customer/register" element={<CustomerRegister />} />
-              <Route path="/customer" element={<CustomerHome />} />
-              <Route path="/customer/book" element={<BookDelivery />} />
-              <Route path="/customer/package" element={<PackageDetails />} />
-              <Route path="/customer/fare" element={<FareEstimate />} />
-              <Route path="/customer/payment" element={<Payment />} />
-              <Route path="/customer/confirmation" element={<BookingConfirmation />} />
+              <Route path="/customer" element={<CustomerGuard><CustomerHome /></CustomerGuard>} />
+              <Route path="/customer/book" element={<CustomerGuard><BookDelivery /></CustomerGuard>} />
+              <Route path="/customer/package" element={<CustomerGuard><PackageDetails /></CustomerGuard>} />
+              <Route path="/customer/fare" element={<CustomerGuard><FareEstimate /></CustomerGuard>} />
+              <Route path="/customer/payment" element={<CustomerGuard><Payment /></CustomerGuard>} />
+              <Route path="/customer/confirmation" element={<CustomerGuard><BookingConfirmation /></CustomerGuard>} />
               <Route path="/customer/track" element={<TrackDelivery />} />
-              <Route path="/customer/orders" element={<Orders />} />
-              <Route path="/customer/order/:id" element={<OrderDetails />} />
-              <Route path="/customer/profile" element={<Profile />} />
-              <Route path="/customer/notifications" element={<Notifications />} />
-              <Route path="/customer/addresses" element={<Addresses />} />
-              <Route path="/customer/support" element={<SupportPage />} />
-              <Route path="/customer/review/:id" element={<ReviewPage />} />
-              <Route path="/customer/invoice/:id" element={<InvoicePage />} />
+              <Route path="/customer/orders" element={<CustomerGuard><Orders /></CustomerGuard>} />
+              <Route path="/customer/order/:id" element={<CustomerGuard><OrderDetails /></CustomerGuard>} />
+              <Route path="/customer/profile" element={<CustomerGuard><Profile /></CustomerGuard>} />
+              <Route path="/customer/notifications" element={<CustomerGuard><Notifications /></CustomerGuard>} />
+              <Route path="/customer/addresses" element={<CustomerGuard><Addresses /></CustomerGuard>} />
+              <Route path="/customer/support" element={<CustomerGuard><SupportPage /></CustomerGuard>} />
+              <Route path="/customer/review/:id" element={<CustomerGuard><ReviewPage /></CustomerGuard>} />
+              <Route path="/customer/invoice/:id" element={<CustomerGuard><InvoicePage /></CustomerGuard>} />
 
               {/* Partner Routes */}
               <Route path="/partner/login" element={<PartnerLogin />} />
               <Route path="/partner/register" element={<PartnerRegister />} />
-              <Route path="/partner" element={<PartnerHome />} />
-              <Route path="/partner/requests" element={<DeliveryRequests />} />
-              <Route path="/partner/active" element={<ActiveDelivery />} />
-              <Route path="/partner/earnings" element={<Earnings />} />
-              <Route path="/partner/history" element={<DeliveryHistory />} />
-              <Route path="/partner/kyc" element={<KYC />} />
+              <Route path="/partner" element={<RoleGuard roles={["PARTNER"]}><PartnerHome /></RoleGuard>} />
+              <Route path="/partner/requests" element={<RoleGuard roles={["PARTNER"]}><DeliveryRequests /></RoleGuard>} />
+              <Route path="/partner/active" element={<RoleGuard roles={["PARTNER"]}><ActiveDelivery /></RoleGuard>} />
+              <Route path="/partner/earnings" element={<RoleGuard roles={["PARTNER"]}><Earnings /></RoleGuard>} />
+              <Route path="/partner/history" element={<RoleGuard roles={["PARTNER"]}><DeliveryHistory /></RoleGuard>} />
+              <Route path="/partner/kyc" element={<RoleGuard roles={["PARTNER"]}><KYC /></RoleGuard>} />
 
-              {/* Admin Routes */}
+              {/* Admin & Operations Routes */}
               <Route path="/admin/login" element={<AdminLogin />} />
-              <Route path="/admin" element={<AdminDashboard />} />
-              <Route path="/admin/partners" element={<AdminPartners />} />
-              <Route path="/admin/orders" element={<AdminOrders />} />
-              <Route path="/admin/tracking" element={<AdminLiveTracking />} />
-              <Route path="/admin/pricing" element={<AdminPricing />} />
-              <Route path="/admin/settlements" element={<AdminSettlements />} />
+              <Route path="/admin" element={<RoleGuard roles={["ADMIN", "OPERATIONS"]}><AdminDashboard /></RoleGuard>} />
+              <Route path="/admin/partners" element={<RoleGuard roles={["ADMIN", "OPERATIONS"]}><AdminPartners /></RoleGuard>} />
+              <Route path="/admin/orders" element={<RoleGuard roles={["ADMIN", "OPERATIONS"]}><AdminOrders /></RoleGuard>} />
+              <Route path="/admin/tracking" element={<RoleGuard roles={["ADMIN", "OPERATIONS"]}><AdminLiveTracking /></RoleGuard>} />
+              <Route path="/admin/pricing" element={<RoleGuard roles={["ADMIN", "OPERATIONS"]}><AdminPricing /></RoleGuard>} />
+              <Route path="/admin/settlements" element={<RoleGuard roles={["ADMIN", "OPERATIONS"]}><AdminSettlements /></RoleGuard>} />
+              <Route path="/admin/tickets" element={<RoleGuard roles={["ADMIN", "OPERATIONS"]}><AdminTickets /></RoleGuard>} />
             </Routes>
           </BrowserRouter>
         </CustomerProvider>

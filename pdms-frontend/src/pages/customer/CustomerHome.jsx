@@ -16,6 +16,7 @@ import AnimatedBellIcon from "../../components/AnimatedBellIcon";
 import OrderStatusStamp from "../../components/OrderStatusStamp";
 import NoroHomeLogo from "../../components/NoroHomeLogo";
 import { PageHelpButton } from "../../components/FloatingHelpWidget";
+import { formatDuration } from "../../utils/formatDuration";
 import deliveryPhotoImg from "../../components/theme/delivery-photo.jpg";
 
 function CustomerHome() {
@@ -261,7 +262,7 @@ function CustomerHome() {
                 <div className="arrival">
                   <Clock3 size={18} />
                   <span>
-                    Est. {activeOrder.estimatedDurationMins || 20} mins
+                    Est. {formatDuration(activeOrder.estimatedDurationMins, 20)}
                   </span>
                 </div>
 

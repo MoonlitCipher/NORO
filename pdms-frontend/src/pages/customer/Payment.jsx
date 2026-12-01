@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -8,12 +8,15 @@ import {
   Loader2,
   AlertCircle,
   LockKeyhole,
+  CheckCircle2,
 } from "lucide-react";
 import { useBooking } from "../../context/BookingContext";
 import { useAuth } from "../../context/AuthContext";
 import { ordersApi, paymentsApi } from "../../api/client";
 import NoroHomeLogo from "../../components/NoroHomeLogo";
 import { PageHelpButton } from "../../components/FloatingHelpWidget";
+import paymentSuccessImg from "../../components/theme/payment-success.svg";
+import "../../components/CancelOrderModal.css";
 import paymentUpiLogo from "../../components/theme/payment-upi-logo.svg";
 import paymentCardLogo from "../../components/theme/payment-card-logo.svg";
 import paymentWalletLogo from "../../components/theme/payment-wallet-logo.svg";
@@ -76,9 +79,29 @@ function Payment() {
   const [method, setMethod] = useState("upi");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [completedPayment, setCompletedPayment] = useState(null);
 
   const totalFare = booking.quote ? booking.quote.totalFareRupees : 160;
   const selectedOption = PAYMENT_OPTIONS.find((opt) => opt.id === method) || PAYMENT_OPTIONS[0];
+
+  useEffect(() => {
+    if (!completedPayment) return;
+    const timer = setTimeout(() => {
+      navigate("/customer/confirmation", { replace: true });
+    }, 2200);
+    return () => clearTimeout(timer);
+  }, [completedPayment, navigate]);
+
+  const finishPaymentFlow = (createdOrder, txnId = "") => {
+    updateBooking({ order: createdOrder });
+    setLoading(false);
+    setCompletedPayment({
+      order: createdOrder,
+      methodLabel: selectedOption.title,
+      amount: createdOrder?.fareTotalPaise ? createdOrder.fareTotalPaise / 100 : totalFare,
+      txnId,
+    });
+  };
 
   const loadRazorpayScript = () => {
     return new Promise((resolve) => {
@@ -133,8 +156,7 @@ function Payment() {
 
       // 2. Handle Cash on Delivery
       if (method === "cash") {
-        updateBooking({ order: createdOrder });
-        navigate("/customer/confirmation");
+        finishPaymentFlow(createdOrder, "CASH-ON-DELIVERY");
         return;
       }
 
@@ -145,13 +167,13 @@ function Payment() {
       if (!isScriptLoaded || !window.Razorpay) {
         // Development / fallback simulation if Razorpay CDN is unreachable
         console.warn("Razorpay Checkout SDK unreachable, executing safe verification fallback");
+        const fallbackTxnId = `pay_${Date.now()}`;
         await paymentsApi.verify({
           paymentId: paymentIntent.id,
-          providerTxnId: `pay_${Date.now()}`,
+          providerTxnId: fallbackTxnId,
           signature: `sig_${Date.now()}_fallback`,
         });
-        updateBooking({ order: createdOrder });
-        navigate("/customer/confirmation");
+        finishPaymentFlow(createdOrder, fallbackTxnId);
         return;
       }
 
@@ -170,12 +192,10 @@ function Payment() {
               providerTxnId: response.razorpay_payment_id,
               signature: response.razorpay_signature,
             });
-            updateBooking({ order: createdOrder });
-            navigate("/customer/confirmation");
+            finishPaymentFlow(createdOrder, response.razorpay_payment_id);
           } catch (verifyErr) {
             console.error("Payment verification failed", verifyErr);
             setError(verifyErr.message || "Payment verification failed. Please contact support.");
-          } finally {
             setLoading(false);
           }
         },
@@ -307,11 +327,9 @@ function Payment() {
                   </div>
                 </div>
 
-                {isSelected && (
-                  <div className="payment-check">
-                    <Check size={16} />
-                  </div>
-                )}
+                <div className={`payment-check${isSelected ? "" : " unselected"}`}>
+                  {isSelected && <Check size={15} />}
+                </div>
               </button>
             );
           })}
@@ -376,6 +394,50 @@ function Payment() {
         </p>
       </main>
       <PageHelpButton />
+
+      {completedPayment && (
+        <div
+          className="cancel-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="payment-success-title"
+        >
+          <div className="cancel-modal-card">
+            <div className="cancel-cartoon-stage">
+              <img
+                src={paymentSuccessImg}
+                width={250}
+                height={163}
+                alt="Payment completed animation"
+                className="cancel-cartoon-svg"
+              />
+            </div>
+
+            <div className="cancel-modal-body cancel-success-body">
+              <div className="cancel-modal-header">
+                <span className="support-ticket-pill">
+                  <CheckCircle2 size={14} />
+                  {completedPayment.methodLabel} • ₹{completedPayment.amount}
+                </span>
+                <h2 id="payment-success-title">Payment Completed!</h2>
+                <p>
+                  Booking{" "}
+                  <strong>{completedPayment.order?.trackingNumber || "Confirmed"}</strong>{" "}
+                  is confirmed and being dispatched now.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className="cancel-done-btn"
+                onClick={() => navigate("/customer/confirmation", { replace: true })}
+              >
+                View Booking Confirmation
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

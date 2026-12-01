@@ -1,4 +1,4 @@
-import { PrismaClient, Role, UserStatus, KycStatus, DocumentType, DocumentStatus, VehicleType, DeliverySpeed, PackageType, OrderStatus, DeliveryEventType, PaymentMethod, PaymentStatus, EarningStatus, NotificationType } from '@prisma/client';
+import { PrismaClient, Role, UserStatus, KycStatus, DocumentType, DocumentStatus, VehicleType, DeliverySpeed, PackageType, OrderStatus, DeliveryEventType, PaymentMethod, PaymentStatus, EarningStatus, NotificationType, TicketPriority, TicketStatus } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
@@ -473,6 +473,31 @@ async function main() {
       },
     ],
   });
+
+  // 8. Sample Support Tickets (seeded once if table is empty)
+  const existingTickets = await prisma.supportTicket.count();
+  if (existingTickets === 0) {
+    await prisma.supportTicket.createMany({
+      data: [
+        {
+          userId: customer.id,
+          orderId: activeOrder.id,
+          subject: 'Delay or ETA update',
+          message: 'Please share an updated arrival time for my parcel heading to Tower Junction.',
+          priority: TicketPriority.HIGH,
+          status: TicketStatus.OPEN,
+        },
+        {
+          userId: partnerUser.id,
+          orderId: activeOrder.id,
+          subject: 'Customer Gate Instructions',
+          message: 'Need quick confirmation on recipient alternate phone at Court Road.',
+          priority: TicketPriority.MEDIUM,
+          status: TicketStatus.IN_PROGRESS,
+        },
+      ],
+    });
+  }
 
   console.log('Seeding completed successfully!');
 }

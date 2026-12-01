@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { X, Send, CheckCircle2, MessageCircleQuestion } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { submitSupportTicket } from "../utils/supportTickets";
 import HelpCartoonIcon from "./HelpCartoonIcon";
 import orderSupportIdleImg from "./theme/order-support-idle.svg";
 import orderSupportSentImg from "./theme/order-support-sent.svg";
@@ -34,15 +36,20 @@ function SupportCartoonIllustration({ submitted }) {
  */
 export default function OrderSupportModal({ isOpen, order, onClose }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [topic, setTopic] = useState(HELP_TOPICS[0]);
   const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [createdTicket, setCreatedTicket] = useState(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setTopic(HELP_TOPICS[0]);
     setMessage("");
+    setSubmitting(false);
     setSubmitted(false);
+    setCreatedTicket(null);
   }, [isOpen, order?.id]);
 
   useEffect(() => {
@@ -56,11 +63,28 @@ export default function OrderSupportModal({ isOpen, order, onClose }) {
 
   if (!isOpen) return null;
 
-  const ticketNumber = `SUP-${(order?.trackingNumber || "10246").replace(/\D+/g, "") || "10246"}`;
+  const fallbackTicketCode = `SUP-${(order?.trackingNumber || "10246").replace(/\D+/g, "") || "10246"}`;
+  const ticketNumber = createdTicket?.code || (createdTicket?.id ? `SUP-${String(createdTicket.id).slice(-5).toUpperCase()}` : fallbackTicketCode);
+  const canOpenHelpCenter = !user?.role || user.role === "CUSTOMER";
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const { ticket } = await submitSupportTicket({
+        subject: topic,
+        message: message.trim() || `Support request regarding ${topic}`,
+        orderId: order?.id || order?.trackingNumber,
+        trackingNumber: order?.trackingNumber,
+        priority: "MEDIUM",
+        user,
+      });
+      setCreatedTicket(ticket);
+      setSubmitted(true);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -121,21 +145,23 @@ export default function OrderSupportModal({ isOpen, order, onClose }) {
             </div>
 
             <div className="cancel-modal-actions">
-              <button
-                type="button"
-                className="cancel-keep-btn"
-                style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px" }}
-                onClick={() => {
-                  onClose();
-                  navigate("/customer/support", { state: order?.trackingNumber ? { orderId: order.trackingNumber } : undefined });
-                }}
-              >
-                <HelpCartoonIcon size={20} />
-                Help Center
-              </button>
-              <button type="submit" className="cancel-confirm-btn">
+              {canOpenHelpCenter && (
+                <button
+                  type="button"
+                  className="cancel-keep-btn"
+                  style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px" }}
+                  onClick={() => {
+                    onClose();
+                    navigate("/customer/support", { state: order?.trackingNumber ? { orderId: order.trackingNumber } : undefined });
+                  }}
+                >
+                  <HelpCartoonIcon size={20} />
+                  Help Center
+                </button>
+              )}
+              <button type="submit" className="cancel-confirm-btn" disabled={submitting}>
                 <Send size={15} />
-                Send Request
+                {submitting ? "Sending..." : "Send Request"}
               </button>
             </div>
           </form>

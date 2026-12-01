@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 170" fill="none">
+  <style>
+    @keyframes payoutWalletBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+    @keyframes payoutCoinArc {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(6px, -7px) scale(1.06); }
+    }
+    @keyframes payoutBadgePop {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    .payout-bank-card { animation: payoutWalletBob 2.3s ease-in-out infinite; transform-origin: 132px 94px; }
+    .payout-coin-fly { animation: payoutCoinArc 1.9s ease-in-out infinite; transform-origin: 76px 58px; }
+    .payout-done-badge { animation: payoutBadgePop 2s ease-in-out infinite; transform-origin: 186px 62px; }
+    @media (prefers-reduced-motion: reduce) {
+      .payout-bank-card, .payout-coin-fly, .payout-done-badge { animation: none; }
+    }
+  </style>
+
+  <circle cx="130" cy="86" r="72" fill="#FFF8D6" />
+  <ellipse cx="130" cy="148" rx="80" ry="8" fill="rgba(23, 23, 23, 0.1)" />
+
+  <g class="payout-coin-fly">
+    <circle cx="72" cy="54" r="15" fill="#FDE10F" stroke="#171717" stroke-width="2.4" />
+    <text x="72" y="59" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="900" fill="#171717">₹</text>
+    <circle cx="98" cy="40" r="10" fill="#FDE10F" stroke="#171717" stroke-width="2" />
+    <text x="98" y="44" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" font-weight="900" fill="#171717">₹</text>
+  </g>
+
+  <g class="payout-bank-card">
+    <rect x="74" y="64" width="114" height="72" rx="14" fill="#171717" stroke="#171717" stroke-width="2" />
+    <rect x="86" y="76" width="28" height="18" rx="4" fill="#FDE10F" />
+    <rect x="86" y="104" width="62" height="6" rx="3" fill="#4B5563" />
+    <rect x="86" y="116" width="44" height="6" rx="3" fill="#22C55E" />
+    <text x="150" y="122" font-family="Arial Black, sans-serif" font-size="10" font-weight="900" fill="#FDE10F">BANK</text>
+  </g>
+
+  <g class="payout-done-badge">
+    <circle cx="186" cy="60" r="21" fill="#16A34A" stroke="#FFFFFF" stroke-width="3" />
+    <path d="M177 60.5 L183.5 67 L196 54" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>
+

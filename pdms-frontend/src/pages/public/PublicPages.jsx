@@ -78,21 +78,7 @@ export function PublicNavbar() {
           Get Help
         </button>
         <button
-          onClick={() => navigate('/customer/login')}
-          style={{
-            padding: '8px 16px',
-            borderRadius: '8px',
-            border: '1px solid #333',
-            background: 'transparent',
-            color: '#fff',
-            fontSize: '13px',
-            cursor: 'pointer'
-          }}
-        >
-          Customer
-        </button>
-        <button
-          onClick={() => navigate('/partner/login')}
+          onClick={() => navigate('/login')}
           style={{
             padding: '8px 16px',
             borderRadius: '8px',
@@ -104,7 +90,7 @@ export function PublicNavbar() {
             cursor: 'pointer'
           }}
         >
-          Partner
+          Sign In
         </button>
       </div>
     </header>
