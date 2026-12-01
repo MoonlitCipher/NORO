@@ -2861,14 +2861,15 @@ main {
 
 .order-filters {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
   margin-bottom: 22px;
   padding-bottom: 3px;
 }
 
 .filter-btn {
   flex-shrink: 0;
+  max-width: 100%;
   border: 1px solid #ddd;
   background: white;
   color: #555;
@@ -5277,5 +5278,14 @@ body.has-particles #root {
   .auth-role-tab {
     font-size: 11px;
     padding: 8px 4px;
+  }
+
+  .order-filters {
+    gap: 6px;
+  }
+
+  .filter-btn {
+    padding: 7px 12px;
+    font-size: 12px;
   }
 }

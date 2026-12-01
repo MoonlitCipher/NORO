@@ -10,8 +10,9 @@ import noroScooterEmblemImg from "./theme/noro-scooter-emblem.svg";
  *  • Static curved mountain road arch spanning across the viewport
  *  • Dynamic NORO location pin landmark hopping smoothly between skyline
  *    buildings without dropping onto buildings
- *  • Mountain-hugging kick-scooter courier riding along the fixed road curve
- *    with parcels falling & bouncing onto the road across 5 distinct spots
+ *  • Mountain-hugging kick-scooter courier riding along the fixed road curve,
+ *    with parcels wobbling in and falling from the person's bag onto the road
+ *    across 5 different spots behind the rider
  *  • NORO DELIVERY mascot emblem pinned cleanly in the top-left corner
  */
 
@@ -310,8 +311,7 @@ function drawRoadParcel(ctx, p, groundY, sc) {
   ctx.restore();
 }
 
-const ROAD_DROP_X_RATIOS = [0.13, 0.28, 0.5, 0.72, 0.87];
-const ROAD_DROP_SEQUENCE = [0, 3, 1, 4, 2];
+const ROAD_DROP_X_RATIOS = [0.16, 0.33, 0.5, 0.67, 0.84];
 
 /**
  * Draw IconScout-inspired standing kick-scooter courier aligned cleanly to the
@@ -615,7 +615,7 @@ export default function ParticleBackground() {
     let h = window.innerHeight;
     let dpr = 1;
 
-    let progress = 0.14;
+    let progress = 0.08;
     let wheelRot = 0;
     let bgCanvas = null;
     let hillCanvas = null;
@@ -628,11 +628,11 @@ export default function ParticleBackground() {
     let pinLandPulse = 0;
     let landmarkHopTimer = 0.65;
 
-    // Parcels falling down onto 5 distinct spots across the curved road background
+    // Parcels falling directly from the courier's bag onto 5 distinct spots along the road
     const roadParcels = [];
     const impactPuffs = [];
-    let roadDropSeqIdx = 0;
-    let roadDropTimer = 0.25;
+    let nextBagDropIdx = 0;
+    let bagRestockTimer = 0;
 
     // Gentle mountain curve spanning viewport width
     const getHillY = (x) => {
@@ -687,25 +687,31 @@ export default function ParticleBackground() {
       pinLandPulse = 0;
     };
 
-    const spawnRoadParcel = (sc) => {
-      const slot = ROAD_DROP_SEQUENCE[roadDropSeqIdx % ROAD_DROP_SEQUENCE.length];
-      roadDropSeqIdx += 1;
-      const dropX = w * ROAD_DROP_X_RATIOS[slot];
-      const groundY = getHillY(dropX);
-      const size = 17 * sc;
+    const spawnParcelFromBag = (scootyX, scootyY, theta, linearSpeed, sc) => {
+      const kickWave = Math.sin(t * 3.8);
+      const kickAmt = kickWave > 0.25 ? Math.sin(((kickWave - 0.25) / 0.75) * Math.PI * 0.5) : 0;
+      const bob = -kickAmt * 1.4 + Math.sin(t * 10) * 0.6;
+      const cosT = Math.cos(theta);
+      const sinT = Math.sin(theta);
+      const lx = -33 * sc;
+      const ly = (-104 + bob) * sc;
+      const spawnX = scootyX + lx * cosT - ly * sinT;
+      const spawnY = scootyY + lx * sinT + ly * cosT;
+
       roadParcels.push({
-        x: dropX,
-        y: groundY - 128 * sc,
-        vx: (slot % 2 === 0 ? 1 : -1) * 14 * sc,
-        vy: 90 * sc,
-        angle: slot % 2 === 0 ? -0.14 : 0.14,
-        rotSpeed: slot % 2 === 0 ? 2.4 : -2.4,
-        size,
+        x: spawnX,
+        y: spawnY,
+        vx: linearSpeed * 0.14,
+        vy: -28 * sc,
+        angle: theta - 0.12,
+        rotSpeed: -4.1,
+        size: 18 * sc,
         bounces: 0,
         restTimer: 0,
         alpha: 1,
       });
       if (roadParcels.length > 5) roadParcels.shift();
+      bagRestockTimer = 0.42;
     };
 
     const renderFrame = (dt) => {
@@ -757,16 +763,50 @@ export default function ParticleBackground() {
         ctx.drawImage(hillCanvas, 0, 0, w, h);
       }
 
-      // Spawn and animate parcels falling down onto 5 different road spots
-      if (!reduce) {
-        roadDropTimer -= dt;
-        if (roadDropTimer <= 0) {
-          spawnRoadParcel(sc);
-          roadDropTimer = 1.05;
-        }
+      // Advance kick-scooter horizontally across static mountain curve & compute two-wheel fit
+      const nextProgress = (progress + dt / CROSS_DURATION) % 1;
+      if (nextProgress < progress) {
+        nextBagDropIdx = 0;
+      }
+      progress = nextProgress;
+      const scootyX = lerp(-120 * sc, w + 120 * sc, progress);
+
+      const rearX = scootyX - 32 * sc;
+      const frontX = scootyX + 36 * sc;
+      const yR = getHillY(rearX);
+      const yF = getHillY(frontX);
+      const scootyY = (yR + yF) * 0.5 + 1.5; // +1.5px nestles tyres crisply into road surface
+      const theta = Math.atan2(yF - yR, frontX - rearX);
+
+      wheelRot += (linearSpeed * dt) / (16 * sc);
+
+      if (bagRestockTimer > 0) {
+        bagRestockTimer = Math.max(0, bagRestockTimer - dt);
       }
 
-      const roadGravity = 640 * sc;
+      const targetStopX =
+        nextBagDropIdx < ROAD_DROP_X_RATIOS.length ? w * ROAD_DROP_X_RATIOS[nextBagDropIdx] : Infinity;
+
+      if (!reduce && nextBagDropIdx < ROAD_DROP_X_RATIOS.length && scootyX >= targetStopX) {
+        spawnParcelFromBag(scootyX, scootyY, theta, linearSpeed, sc);
+        nextBagDropIdx += 1;
+      }
+
+      const distToStop = targetStopX - scootyX;
+      const preWobbleWindow = linearSpeed * 0.36;
+      const wobblePhase =
+        !reduce && bagRestockTimer <= 0 && distToStop > 0 && distToStop < preWobbleWindow
+          ? (1 - distToStop / preWobbleWindow) * Math.sin(t * 34) * 0.24
+          : 0;
+
+      const bagParcel = {
+        show: bagRestockTimer <= 0.12,
+        wobble: wobblePhase,
+        scale: bagRestockTimer <= 0.12 ? clamp(1 - bagRestockTimer / 0.12, 0.2, 1) : 0,
+      };
+
+      // Update & draw parcels that fell from the courier's bag along the curved road
+      const roadGravity = 680 * sc;
       for (let i = roadParcels.length - 1; i >= 0; i--) {
         const p = roadParcels[i];
         const half = p.size * 0.5;
@@ -783,18 +823,18 @@ export default function ParticleBackground() {
           if (p.y + half >= newGroundY) {
             p.y = newGroundY - half;
             p.bounces += 1;
-            p.vy = -Math.max(Math.abs(p.vy) * 0.42, 48 * sc);
-            p.vx = p.vx * 0.65 + slope * 90 * sc;
+            p.vy = -Math.max(Math.abs(p.vy) * 0.44, 52 * sc);
+            p.vx = p.vx * 0.65 + slope * 110 * sc;
             p.rotSpeed = -p.rotSpeed * 0.5;
 
             for (let k = -1; k <= 1; k += 2) {
               impactPuffs.push({
                 x: p.x + k * 5 * sc,
                 y: newGroundY - 2,
-                vx: k * (20 + Math.random() * 12) * sc,
-                vy: -(14 + Math.random() * 12) * sc,
-                r: 2.6 * sc,
-                alpha: 0.56,
+                vx: k * (24 + Math.random() * 14) * sc,
+                vy: -(16 + Math.random() * 14) * sc,
+                r: 2.8 * sc,
+                alpha: 0.6,
               });
             }
           }
@@ -805,8 +845,8 @@ export default function ParticleBackground() {
           p.y = restGroundY - half;
           p.angle = lerp(p.angle, slopeAngle, Math.min(1, dt * 10));
           p.restTimer += dt;
-          if (p.restTimer > 1.35) {
-            p.alpha -= dt * 1.5;
+          if (p.restTimer > 2.2) {
+            p.alpha -= dt * 1.6;
           }
         }
 
@@ -821,7 +861,7 @@ export default function ParticleBackground() {
         const pf = impactPuffs[i];
         pf.x += pf.vx * dt;
         pf.y += pf.vy * dt;
-        pf.r += 15 * sc * dt;
+        pf.r += 16 * sc * dt;
         pf.alpha -= 1.8 * dt;
         if (pf.alpha <= 0.02) {
           impactPuffs.splice(i, 1);
@@ -833,20 +873,6 @@ export default function ParticleBackground() {
         ctx.fill();
       }
 
-      // Advance kick-scooter horizontally across static mountain curve & compute two-wheel fit
-      progress = (progress + dt / CROSS_DURATION) % 1;
-      const scootyX = lerp(-120 * sc, w + 120 * sc, progress);
-
-      const rearX = scootyX - 32 * sc;
-      const frontX = scootyX + 36 * sc;
-      const yR = getHillY(rearX);
-      const yF = getHillY(frontX);
-      const scootyY = (yR + yF) * 0.5 + 1.5; // +1.5px nestles tyres crisply into road surface
-      const theta = Math.atan2(yF - yR, frontX - rearX);
-
-      wheelRot += (linearSpeed * dt) / (16 * sc);
-
-      const bagParcel = { show: true, wobble: 0, scale: 1 };
       drawKickScooterCourier(ctx, scootyX, scootyY, theta, sc, wheelRot, t, bagParcel);
     };
 
