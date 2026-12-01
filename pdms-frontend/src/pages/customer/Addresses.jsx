@@ -1,14 +1,14 @@
 import { useState, useEffect } from "react";
 import {
   ArrowLeft,
-  MapPin,
   Plus,
   Trash2,
-  CheckCircle,
   Loader2,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { usersApi } from "../../api/client";
+import DefaultSealIcon from "../../components/DefaultSealIcon";
+import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
 
 function Addresses() {
   const navigate = useNavigate();
@@ -21,8 +21,9 @@ function Addresses() {
   const [area, setArea] = useState("");
   const [city, setCity] = useState("Nagercoil");
   const [postalCode, setPostalCode] = useState("629001");
-  const [isDefault, setIsDefault] = useState(false);
+  const [isDefault] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [settingDefaultId, setSettingDefaultId] = useState(null);
 
   const fetchAddresses = async () => {
     setLoading(true);
@@ -75,11 +76,14 @@ function Addresses() {
   };
 
   const handleSetDefault = async (id) => {
+    setSettingDefaultId(id);
     try {
       await usersApi.setDefaultAddress(id);
       await fetchAddresses();
     } catch (e) {
       alert(e.message);
+    } finally {
+      setSettingDefaultId(null);
     }
   };
 
@@ -163,48 +167,50 @@ function Addresses() {
             {addresses.map((addr) => (
               <div
                 key={addr.id}
-                style={{
-                  background: "#fff",
-                  borderRadius: "14px",
-                  padding: "16px",
-                  boxShadow: "0 2px 6px rgba(0,0,0,0.05)",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "flex-start",
-                }}
+                className={`saved-address-card ${addr.isDefault ? "is-default" : ""}`}
               >
-                <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
-                    <MapPin size={18} color="#D4030B" />
+                <div className="saved-address-copy">
+                  <div className="saved-address-title">
+                    <FoldedMapLocationIcon width={24} height={22} />
                     <strong>{addr.label}</strong>
                     {addr.isDefault && (
-                      <span style={{ fontSize: "11px", background: "#dcfce7", color: "#166534", padding: "2px 6px", borderRadius: "4px" }}>
+                      <span className="default-address-badge">
+                        <DefaultSealIcon size={15} fill="#15803d" />
                         Default
                       </span>
                     )}
                   </div>
-                  <p style={{ margin: "4px 0", color: "#444", fontSize: "14px" }}>
+                  <p className="saved-address-street">
                     {addr.street}, {addr.area}
                   </p>
-                  <small style={{ color: "#777" }}>
+                  <small className="saved-address-city">
                     {addr.city}, {addr.state} - {addr.postalCode}
                   </small>
                 </div>
 
-                <div style={{ display: "flex", gap: "8px" }}>
+                <div className="saved-address-actions">
                   {!addr.isDefault && (
                     <button
+                      type="button"
+                      className="address-default-btn"
                       onClick={() => handleSetDefault(addr.id)}
-                      style={{ background: "none", border: "none", cursor: "pointer", color: "#666" }}
-                      title="Set as default"
+                      disabled={settingDefaultId === addr.id}
+                      title="Make default address"
+                      aria-label={`Set ${addr.label} as default address`}
                     >
-                      <CheckCircle size={18} />
+                      {settingDefaultId === addr.id ? (
+                        <Loader2 size={18} className="animate-spin" />
+                      ) : (
+                        <DefaultSealIcon size={24} />
+                      )}
                     </button>
                   )}
                   <button
+                    type="button"
+                    className="address-delete-btn"
                     onClick={() => handleDelete(addr.id)}
-                    style={{ background: "none", border: "none", cursor: "pointer", color: "#D4030B" }}
                     title="Delete address"
+                    aria-label={`Delete ${addr.label} address`}
                   >
                     <Trash2 size={18} />
                   </button>

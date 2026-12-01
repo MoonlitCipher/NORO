@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import {
   ArrowLeft,
-  MapPin,
   Package,
   Truck,
   CreditCard,
@@ -12,6 +11,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useBooking } from "../../context/BookingContext";
 import { pricingApi } from "../../api/client";
+import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
 
 function FareEstimate() {
   const navigate = useNavigate();
@@ -112,7 +112,7 @@ function FareEstimate() {
         <section className="form-card">
           <div className="card-heading">
             <div className="card-heading-icon">
-              <MapPin size={21} />
+              <FoldedMapLocationIcon width={25} height={23} />
             </div>
 
             <div>

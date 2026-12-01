@@ -1,19 +1,19 @@
 import { useState, useEffect } from "react";
 import {
-  Bell,
   ChevronRight,
-  MapPin,
   Package,
   Search,
   ClipboardList,
   Truck,
-  Navigation,
   ArrowUpRight,
   Clock3,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { ordersApi, notificationsApi } from "../../api/client";
+import LiveTrackTruckIcon from "../../components/LiveTrackTruckIcon";
+import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
+import AnimatedBellIcon from "../../components/AnimatedBellIcon";
 
 function CustomerHome() {
   const navigate = useNavigate();
@@ -82,16 +82,18 @@ function CustomerHome() {
         </div>
 
         <div className="location">
-          <MapPin size={20} />
+          <FoldedMapLocationIcon width={30} height={27} />
           <span>Nagercoil</span>
           <ChevronRight size={18} />
         </div>
 
         <button
+          type="button"
           className="notification-btn"
+          aria-label="Notifications"
           onClick={() => navigate("/customer/notifications")}
         >
-          <Bell size={23} />
+          <AnimatedBellIcon size={34} />
           {unreadNotifications > 0 && <span></span>}
         </button>
       </header>
@@ -167,7 +169,7 @@ function CustomerHome() {
               }
             >
               <div className="quick-icon">
-                <Navigation />
+                <LiveTrackTruckIcon width={32} height={20} />
               </div>
               <span>Track Parcel</span>
             </div>
@@ -189,7 +191,7 @@ function CustomerHome() {
               onClick={() => navigate("/customer/addresses")}
             >
               <div className="quick-icon">
-                <MapPin />
+                <FoldedMapLocationIcon width={26} height={24} />
               </div>
               <span>Addresses</span>
             </div>
@@ -263,14 +265,16 @@ function CustomerHome() {
                 </div>
 
                 <button
+                  type="button"
                   className="track-link-btn"
                   onClick={(e) => {
                     e.stopPropagation();
                     navigate(`/customer/track?id=${activeOrder.trackingNumber}`);
                   }}
                 >
-                  Track Live
-                  <ArrowUpRight size={17} />
+                  <LiveTrackTruckIcon width={48} height={29} />
+                  <span>Track Live</span>
+                  <ArrowUpRight size={15} />
                 </button>
               </div>
             </div>

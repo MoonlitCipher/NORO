@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useBooking } from "../../context/BookingContext";
+import LiveTrackTruckIcon from "../../components/LiveTrackTruckIcon";
 
 function BookingConfirmation() {
   const navigate = useNavigate();
@@ -119,6 +120,17 @@ function BookingConfirmation() {
           className="continue-btn"
           onClick={() => navigate(`/customer/track?id=${trackingNumber}`)}
         >
+          <span
+            style={{
+              background: "#ffffff",
+              borderRadius: "999px",
+              padding: "2px 8px",
+              display: "inline-flex",
+              alignItems: "center",
+            }}
+          >
+            <LiveTrackTruckIcon width={36} height={22} />
+          </span>
           Track Delivery
           <ArrowRight size={20} />
         </button>

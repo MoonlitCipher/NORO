@@ -15,6 +15,7 @@ import {
 import { useNavigate, useLocation } from "react-router-dom";
 import { ordersApi } from "../../api/client";
 import { useTrackingSocket } from "../../hooks/useTrackingSocket";
+import DeliveredStampBadge from "../../components/DeliveredStampBadge";
 
 function TrackDelivery() {
   const navigate = useNavigate();
@@ -102,9 +103,13 @@ function TrackDelivery() {
               <strong>{trackingData.trackingNumber}</strong>
             </div>
 
-            <span className="status-badge">
-              {trackingData.status.replace("_", " ")}
-            </span>
+            {trackingData.status === "DELIVERED" ? (
+              <DeliveredStampBadge size={64} bgFill="#ffffff" label="Delivered" />
+            ) : (
+              <span className="status-badge">
+                {trackingData.status.replace(/_/g, " ")}
+              </span>
+            )}
           </div>
 
           <div className="tracking-route-text">
@@ -216,33 +221,52 @@ function TrackDelivery() {
           </div>
 
           <div className="tracking-timeline">
-            {(trackingData.events || []).map((ev, idx) => (
-              <div key={ev.id || idx} className="timeline-item completed">
-                <div className="timeline-icon">
-                  <Check size={16} />
-                </div>
+            {(trackingData.events || []).map((ev, idx) => {
+              const isDeliveredEvent =
+                ev.status === "DELIVERED" || /delivered/i.test(ev.title || "");
+              return (
+                <div
+                  key={ev.id || idx}
+                  className={`timeline-item completed ${
+                    isDeliveredEvent ? "timeline-delivered-row" : ""
+                  }`}
+                >
+                  <div className="timeline-icon">
+                    <Check size={16} />
+                  </div>
 
-                <div>
-                  <strong>{ev.title}</strong>
-                  <span>
-                    {new Date(ev.createdAt).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </span>
+                  <div className="timeline-copy">
+                    <strong>{ev.title}</strong>
+                    <span>
+                      {new Date(ev.createdAt).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </div>
+
+                  {isDeliveredEvent && (
+                    <div className="timeline-stamp-slot">
+                      <DeliveredStampBadge size={54} bgFill="#ffffff" label="Delivered" />
+                    </div>
+                  )}
                 </div>
-              </div>
-            ))}
+              );
+            })}
 
             {trackingData.status !== "DELIVERED" && (
-              <div className="timeline-item">
+              <div className="timeline-item timeline-delivered-row pending-delivered-row">
                 <div className="timeline-icon">
                   <MapPin size={16} />
                 </div>
 
-                <div>
+                <div className="timeline-copy">
                   <strong>Delivered</strong>
                   <span>Estimated {trackingData.estimatedDurationMins || 18} mins</span>
+                </div>
+
+                <div className="timeline-stamp-slot">
+                  <DeliveredStampBadge size={54} bgFill="#ffffff" label="Delivered" />
                 </div>
               </div>
             )}

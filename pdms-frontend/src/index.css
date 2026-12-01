@@ -8,8 +8,16 @@
   --noro-red-dark: #A30208;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-behavior: smooth;
 }
 
 html,
@@ -28,13 +36,26 @@ body {
   color: #171717;
 }
 
+img, video, canvas, svg {
+  max-width: 100%;
+  display: block;
+}
+
 button,
-input {
+input,
+textarea,
+select {
   font-family: inherit;
 }
 
 button {
   cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Prevent double-tap zoom on iOS */
+a, button {
+  touch-action: manipulation;
 }
 
 
@@ -44,13 +65,27 @@ button {
 
 .app {
   width: 100%;
-  max-width: 1180px;
+  max-width: 520px;
   min-height: 100vh;
   margin: 0 auto;
-  overflow-x: clip;
+  overflow-x: hidden;
   background: #ffffff;
   position: relative;
-  padding-bottom: 75px;
+  padding-bottom: 80px;
+}
+
+/* On tablet and desktop, center the mobile-shell with a subtle shadow */
+@media (min-width: 521px) {
+  .app {
+    box-shadow: 0 0 60px rgba(0,0,0,0.10);
+  }
+}
+
+/* Full-width layout for large screens */
+@media (min-width: 1024px) {
+  .app {
+    max-width: 780px;
+  }
 }
 
 
@@ -99,30 +134,149 @@ button {
 .location {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 18px;
+  gap: 7px;
+  margin-top: 16px;
   font-size: 14px;
   font-weight: 700;
 }
 
+.folded-map-loc-icon {
+  display: block;
+  flex-shrink: 0;
+}
+
 .notification-btn {
   position: absolute;
-  right: 20px;
-  bottom: 24px;
+  right: 18px;
+  bottom: 18px;
   border: none;
   background: transparent;
   color: #111111;
-  padding: 5px;
+  padding: 2px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.notification-btn span {
+.notification-btn > span {
   position: absolute;
-  top: 1px;
+  top: 2px;
   right: 2px;
-  width: 7px;
-  height: 7px;
+  z-index: 2;
+  width: 9px;
+  height: 9px;
   background: var(--noro-red);
+  border: 1.5px solid var(--noro-yellow);
   border-radius: 50%;
+}
+
+.animated-bell-svg {
+  display: block;
+  overflow: visible;
+}
+
+@keyframes bellSwing {
+  0%, 58%, 100% {
+    transform: rotate(0deg) scale(1);
+  }
+  10% {
+    transform: rotate(-16deg) scale(1.04);
+  }
+  20% {
+    transform: rotate(15deg) scale(1.06);
+  }
+  30% {
+    transform: rotate(-11deg) scale(1.03);
+  }
+  40% {
+    transform: rotate(8deg) scale(1.01);
+  }
+  48% {
+    transform: rotate(-4deg) scale(1);
+  }
+}
+
+@keyframes bellClapperSwing {
+  0%, 58%, 100% {
+    transform: translateX(0);
+  }
+  12% {
+    transform: translateX(2.4px);
+  }
+  22% {
+    transform: translateX(-2.4px);
+  }
+  32% {
+    transform: translateX(1.6px);
+  }
+  42% {
+    transform: translateX(-1.2px);
+  }
+}
+
+@keyframes bellRipple {
+  0%, 5% {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  16% {
+    transform: scale(0.95);
+    opacity: 0.85;
+  }
+  42%, 100% {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+}
+
+@keyframes bellWaves {
+  0%, 8%, 50%, 100% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  16%, 34% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+.bell-swing-group {
+  animation: bellSwing 2.6s ease-in-out infinite;
+  transform-box: view-box;
+  transform-origin: 22px 8px;
+}
+
+.bell-clapper-ball {
+  animation: bellClapperSwing 2.6s ease-in-out infinite;
+}
+
+.bell-ripple-ring {
+  animation: bellRipple 2.6s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.bell-wave-left {
+  animation: bellWaves 2.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: right center;
+}
+
+.bell-wave-right {
+  animation: bellWaves 2.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bell-swing-group,
+  .bell-clapper-ball,
+  .bell-ripple-ring,
+  .bell-wave-left,
+  .bell-wave-right {
+    animation: none !important;
+  }
 }
 
 
@@ -447,6 +601,8 @@ main {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .arrival {
@@ -459,6 +615,74 @@ main {
 
 .arrival svg {
   color: var(--noro-red);
+}
+
+.track-link-btn {
+  border: 1px solid #efe0b0;
+  background: #ffffff;
+  color: #171717;
+  border-radius: 999px;
+  padding: 5px 14px 5px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(17, 17, 17, 0.06);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.track-link-btn:hover {
+  border-color: var(--noro-red);
+  background: #fffdf5;
+  box-shadow: 0 6px 16px rgba(212, 3, 11, 0.12);
+  transform: translateY(-1px);
+}
+
+.track-link-btn:focus-visible {
+  outline: 2px solid var(--noro-red);
+  outline-offset: 2px;
+}
+
+.track-link-btn svg:last-child {
+  color: var(--noro-red);
+  flex-shrink: 0;
+}
+
+@keyframes liveTruckBounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.6px);
+  }
+}
+
+@keyframes liveTruckRoad {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-32px);
+  }
+}
+
+.live-truck-rig {
+  animation: liveTruckBounce 0.45s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.live-truck-road {
+  animation: liveTruckRoad 0.85s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-truck-rig,
+  .live-truck-road {
+    animation: none;
+  }
 }
 
 .outline-btn {
@@ -1965,6 +2189,24 @@ main {
   color: #777;
   margin-top: 4px;
 }
+
+.timeline-delivered-row {
+  align-items: center;
+}
+
+.timeline-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.timeline-stamp-slot {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.pending-delivered-row .timeline-stamp-slot .delivered-stamp-badge {
+  opacity: 0.78;
+}
 /* ============================= */
 /* RESPONSIVE DESIGN */
 /* ============================= */
@@ -2095,9 +2337,12 @@ main {
   background: white;
   color: #555;
   border-radius: 20px;
-  padding: 9px 17px;
+  padding: 8px 16px;
   font-size: 12px;
   font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   cursor: pointer;
 }
 
@@ -2113,33 +2358,76 @@ main {
 
 .order-section h2 {
   font-size: 16px;
-  margin: 0 0 12px;
+  font-weight: 800;
+  color: #171717;
+  margin: 0 0 14px;
+}
+
+.orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .order-card {
-  background: white;
-  border: 1px solid #e3e3e3;
-  border-radius: 17px;
-  padding: 15px;
-  margin-bottom: 12px;
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #e5e2d9;
+  border-radius: 18px;
+  padding: 18px 20px;
   cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 2px 10px rgba(17, 17, 17, 0.03);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.order-card:hover {
+  border-color: #d8c98a;
+  box-shadow: 0 8px 22px rgba(17, 17, 17, 0.06);
+  transform: translateY(-1px);
+}
+
+.order-card:focus-visible {
+  outline: 2px solid var(--noro-red);
+  outline-offset: 2px;
 }
 
 .active-order {
-  border: 1px solid var(--noro-red);
-  background: #fffdf2;
+  border-color: #ebd67a;
+  background: #fffdf5;
+}
+
+.delivered-order {
+  border-color: #dcebe0;
+  background: #ffffff;
+}
+
+.cancelled-order {
+  border-color: #edd9d9;
+  background: #ffffff;
 }
 
 .order-card-top {
   display: flex;
   align-items: center;
-  gap: 11px;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.order-card-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
 }
 
 .order-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
   background: #fff3bd;
   color: var(--noro-red);
   display: flex;
@@ -2148,31 +2436,64 @@ main {
   flex-shrink: 0;
 }
 
+.delivered-order .order-icon {
+  background: #e9f8ed;
+  color: #15803d;
+}
+
+.cancelled-order .order-icon {
+  background: #ffeaea;
+  color: #c81e1e;
+}
+
 .order-main-info {
   flex: 1;
   min-width: 0;
 }
 
-.order-main-info strong,
-.order-main-info span,
-.order-main-info small {
+.order-tracking-id {
   display: block;
+  font-size: 15px;
+  font-weight: 800;
+  color: #171717;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
 }
 
-.order-main-info strong {
-  font-size: 14px;
-}
-
-.order-main-info span {
-  font-size: 11px;
-  color: #555;
+.order-route-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #555555;
   margin-top: 4px;
+  line-height: 1.4;
 }
 
-.order-main-info small {
-  font-size: 10px;
-  color: #999;
-  margin-top: 4px;
+.route-arrow {
+  color: var(--noro-red);
+  font-weight: 800;
+}
+
+.order-card-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.order-chevron {
+  color: #8c877c;
+  flex-shrink: 0;
+}
+
+.delivered-stamp-badge {
+  display: block;
+  flex-shrink: 0;
+  user-select: none;
+  filter: drop-shadow(0 2px 4px rgba(21, 128, 61, 0.12));
 }
 
 .order-status-row,
@@ -2186,31 +2507,118 @@ main {
 .order-status {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  border-radius: 20px;
-  padding: 6px 10px;
-  font-size: 10px;
-  font-weight: 700;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 .transit {
   background: #fff3bd;
-  color: #8a6800;
+  color: #7c5c00;
 }
 
 .delivered-status {
   background: #e9f8ed;
-  color: #23823b;
+  color: #15803d;
 }
 
 .cancelled-status {
   background: #ffe8e8;
-  color: #d11a1a;
+  color: #c81e1e;
+}
+
+.order-timeline-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px dashed #e6e1d4;
+}
+
+.order-meta-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.order-date-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: #666666;
+}
+
+.order-meta-sep {
+  color: #b8b1a3;
+  font-size: 12px;
+}
+
+.order-speed-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.order-speed-badge.express {
+  background: #fff1e6;
+  color: #b9380b;
+}
+
+.order-speed-badge.standard {
+  background: #f3f2ee;
+  color: #4f4c45;
+}
+
+.order-fare {
+  font-size: 16px;
+  font-weight: 800;
+  color: #171717;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .order-status-row > strong,
 .order-bottom > strong {
   font-size: 15px;
+}
+
+@media (max-width: 520px) {
+  .order-card {
+    padding: 15px 14px;
+    gap: 12px;
+  }
+
+  .order-card-top {
+    gap: 10px;
+  }
+
+  .order-card-left {
+    gap: 11px;
+  }
+
+  .order-card-right {
+    gap: 8px;
+  }
+
+  .order-card .delivered-stamp-badge {
+    width: 52px;
+    height: 52px;
+  }
+
+  .order-status {
+    padding: 5px 10px;
+    font-size: 11px;
+  }
 }
 
 .order-progress {
@@ -2618,10 +3026,7 @@ main {
 ========================= */
 
 body.has-particles {
-  background:
-    radial-gradient(circle at 12% 8%, #fff3b8 0%, rgba(255, 243, 184, 0) 45%),
-    radial-gradient(circle at 92% 92%, #ffd9d6 0%, rgba(255, 217, 214, 0) 45%),
-    #fffaf0;
+  background: #fafafa;
   background-attachment: fixed;
 }
 
@@ -2632,12 +3037,19 @@ body.has-particles {
   pointer-events: none;
 }
 
-body.has-particles .app,
-body.has-particles .auth-page {
+body.has-particles .app {
   position: relative;
   z-index: 1;
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(5px);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: none;
+}
+
+/* Auth container stays transparent so the clean white animated backdrop shows around the card */
+body.has-particles .auth-page:has(.auth-card) {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  backdrop-filter: none;
 }
 
 /* NORO authentication cards */
@@ -2647,10 +3059,7 @@ body.has-particles .auth-page {
   align-items: center;
   justify-content: center;
   padding: clamp(20px, 5vw, 48px);
-  background:
-    radial-gradient(ellipse at 12% 10%, rgba(253, 225, 15, 0.2), transparent 38%),
-    radial-gradient(ellipse at 88% 90%, rgba(212, 3, 11, 0.13), transparent 40%),
-    #111111;
+  background: transparent;
   color: #171717;
 }
 
@@ -2659,10 +3068,11 @@ body.has-particles .auth-page {
   max-height: calc(100vh - 40px);
   overflow-y: auto;
   padding: clamp(28px, 5vw, 42px);
-  border: 1px solid rgba(253, 225, 15, 0.3);
+  border: 1px solid #ece6db;
   border-radius: 24px;
-  background: #fffefa;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: none;
+  box-shadow: 0 20px 55px rgba(24, 24, 27, 0.11), 0 4px 16px rgba(212, 3, 11, 0.05);
 }
 
 .auth-page:has(.auth-card) .auth-logo {
@@ -2736,4 +3146,605 @@ body.has-particles .auth-page {
     margin: auto 0;
     padding: 28px 22px;
   }
+}
+
+
+/* ===================================================================
+   RESPONSIVE FIXES — Global, Tablet, Desktop, Mobile
+   Applied on top of all existing rules.
+=================================================================== */
+
+/* ---- Particle canvas: always fills the fixed background ---- */
+.particle-bg {
+  position: fixed;
+  inset: 0;
+  width: 100vw !important;
+  height: 100vh !important;
+  pointer-events: none;
+  z-index: 0;
+  /* Prevent canvas from expanding the page */
+  display: block;
+}
+
+/* Pages with the particle backdrop need a stacking context */
+body.has-particles #root {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---- Hero banner — fix text overflow on small screens ---- */
+.hero-description {
+  white-space: normal !important;
+  word-break: break-word;
+}
+
+/* ---- Bottom navigation — always match app max-width ---- */
+.bottom-nav {
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 520px;
+  /* Don't exceed viewport */
+  width: 100%;
+}
+
+/* ---- Auth page (simple card variant) — fix on tiny screens without breaking vertical centering ---- */
+.auth-page:has(.auth-card) {
+  padding: clamp(12px, 4vw, 32px);
+  align-items: center;
+  overflow-y: auto;
+}
+.auth-card {
+  margin: auto;
+}
+
+/* ---- Search box — prevent overflow clipping on narrow screens ---- */
+.search-box {
+  margin-left: clamp(8px, 4vw, 18px);
+  margin-right: clamp(8px, 4vw, 18px);
+}
+
+/* ---- Quick actions grid — 2-col on very narrow (<340px) ---- */
+@media (max-width: 340px) {
+  .quick-actions {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ============================================================
+   TABLET  640px–1023px
+============================================================ */
+@media (min-width: 640px) {
+  /* Wider app shell with breathing room */
+  .app {
+    max-width: 640px;
+  }
+
+  .top-header {
+    padding: 28px 32px 22px;
+  }
+
+  .hero-banner {
+    min-height: 260px;
+  }
+
+  .hero-content {
+    padding: 32px 12px 28px 32px;
+  }
+
+  .hero-content h2 {
+    font-size: 30px;
+  }
+
+  .hero-graphic {
+    width: 185px;
+    height: 185px;
+    top: 25px;
+    right: 20px;
+  }
+
+  .bottom-nav {
+    max-width: 640px;
+  }
+}
+
+/* ============================================================
+   DESKTOP  1024px+
+============================================================ */
+@media (min-width: 1024px) {
+  .app {
+    max-width: 780px;
+  }
+
+  .top-header {
+    padding: 32px 42px 24px;
+    min-height: 150px;
+  }
+
+  .brand-row h1 {
+    font-size: 32px;
+  }
+
+  .hero-banner {
+    min-height: 300px;
+    border-radius: 20px;
+  }
+
+  .hero-content {
+    width: 60%;
+    padding: 36px 16px 32px 42px;
+  }
+
+  .hero-content h2 {
+    font-size: 36px;
+  }
+
+  .hero-description {
+    font-size: 13px;
+    margin: 18px 0 22px;
+  }
+
+  .primary-btn {
+    padding: 13px 20px;
+    font-size: 14px;
+  }
+
+  .hero-graphic {
+    width: 220px;
+    height: 220px;
+    top: 20px;
+    right: 30px;
+  }
+
+  .quick-actions {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+
+  .quick-icon {
+    width: 64px;
+    height: 64px;
+  }
+
+  .quick-item {
+    font-size: 12px;
+  }
+
+  .bottom-nav {
+    max-width: 780px;
+    height: 76px;
+  }
+
+  .nav-item {
+    font-size: 11px;
+  }
+
+  main {
+    padding: 0 24px;
+  }
+
+  .section {
+    margin-top: 32px;
+  }
+
+  .active-card {
+    padding: 20px;
+  }
+
+  /* Auth card widens slightly on desktop */
+  .auth-card {
+    max-width: 480px;
+    padding: 42px 36px;
+  }
+}
+
+/* ============================================================
+   LARGE DESKTOP  1440px+
+============================================================ */
+@media (min-width: 1440px) {
+  .app {
+    max-width: 900px;
+  }
+
+  .bottom-nav {
+    max-width: 900px;
+  }
+}
+
+/* ============================================================
+   MOBILE  <480px
+============================================================ */
+@media (max-width: 480px) {
+  .top-header {
+    padding: 18px 16px 16px;
+    min-height: 110px;
+  }
+
+  .brand-row h1 {
+    font-size: 22px;
+  }
+
+  .brand-logo {
+    width: 42px;
+    height: 42px;
+  }
+
+  .hero-banner {
+    min-height: 190px;
+    border-radius: 12px;
+  }
+
+  .hero-content {
+    width: 60%;
+    padding: 20px 8px 18px 16px;
+  }
+
+  .hero-content h2 {
+    font-size: 20px;
+    line-height: 1.1;
+  }
+
+  .hero-small {
+    font-size: 10px;
+  }
+
+  .hero-description {
+    font-size: 10px;
+    margin: 10px 0 14px;
+  }
+
+  .primary-btn {
+    padding: 9px 12px;
+    font-size: 11px;
+  }
+
+  .hero-graphic {
+    width: 130px;
+    height: 130px;
+    top: 25px;
+    right: 10px;
+  }
+
+  main {
+    padding: 0 12px;
+  }
+
+  .search-box {
+    height: 50px;
+    margin: -1px 12px 12px;
+  }
+
+  .quick-icon {
+    width: 46px;
+    height: 46px;
+  }
+
+  .quick-actions {
+    gap: 6px;
+  }
+
+  .bottom-nav {
+    height: 64px;
+  }
+
+  .nav-item {
+    font-size: 8.5px;
+  }
+
+  .nav-item svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .offer-banner {
+    min-height: 120px;
+    padding: 15px;
+  }
+
+  .offer-banner h3 {
+    font-size: 16px;
+  }
+
+  /* Auth card */
+  .auth-card {
+    padding: 26px 18px;
+    border-radius: 18px;
+  }
+
+  .auth-card h1 {
+    font-size: 22px;
+  }
+
+  .auth-btn {
+    height: 48px;
+    font-size: 15px;
+  }
+
+  .auth-input {
+    height: 48px;
+  }
+}
+
+/* ============================================================
+   VERY SMALL PHONES  <360px
+============================================================ */
+@media (max-width: 360px) {
+  .hero-graphic {
+    width: 110px;
+    height: 110px;
+    top: 28px;
+    right: 8px;
+  }
+
+  .hero-content {
+    width: 62%;
+  }
+
+  .hero-content h2 {
+    font-size: 18px;
+  }
+
+  .quick-actions {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .bottom-nav {
+    height: 60px;
+  }
+
+  .auth-card {
+    padding: 22px 14px;
+  }
+}
+
+/* ============================================================
+   TWO-COLUMN AUTH (customer.css variant) — responsive collapse
+============================================================ */
+
+/* The .auth-page in customer.css is a two-column grid.
+   Force single-column on screens < 768px. */
+@media (max-width: 767px) {
+  /* Two-column auth layout (DM Sans font pages) */
+  .auth-page:not(:has(.auth-card)) {
+    grid-template-columns: 1fr !important;
+    min-height: 100vh;
+  }
+
+  /* Hide the brand panel on mobile to save space */
+  .auth-brand {
+    display: none !important;
+  }
+
+  /* Auth panel takes full width */
+  .auth-panel {
+    width: 100% !important;
+    padding: clamp(24px, 6vw, 40px) clamp(20px, 6vw, 40px) !important;
+    justify-self: stretch !important;
+  }
+
+  .auth-heading h1 {
+    font-size: clamp(26px, 7vw, 36px) !important;
+  }
+}
+
+/* On mid-sized tablets, keep the brand panel but shrink it */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .auth-page:not(:has(.auth-card)) {
+    grid-template-columns: 0.7fr 1.3fr !important;
+  }
+
+  .auth-brand > p {
+    font-size: clamp(22px, 2.5vw, 32px) !important;
+  }
+}
+
+/* ============================================================
+   CUSTOMER FRAME — ensure it's always readable on wide screens
+============================================================ */
+@media (min-width: 780px) {
+  .customer-frame {
+    width: min(100%, 780px) !important;
+  }
+}
+
+/* ============================================================
+   ADMIN DASHBOARD — additional responsive fixes
+============================================================ */
+@media (max-width: 540px) {
+  .admin-dashboard__metrics {
+    grid-template-columns: 1fr !important;
+  }
+
+  .admin-dashboard__content {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ============================================================
+   PARTNER/ADMIN PAGE HEADERS — no overflow on narrow screens
+============================================================ */
+.page-header {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.page-header > div {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+@media (max-width: 400px) {
+  .customer-app .page-header {
+    grid-template-columns: 36px minmax(0, 1fr) 36px !important;
+    padding: 14px !important;
+  }
+
+  .page-header {
+    padding: 14px;
+  }
+
+  .page-header h1 {
+    font-size: 17px !important;
+  }
+}
+
+/* ============================================================
+   BOOKING STEPS — payment grid wraps on tiny screens
+============================================================ */
+@media (max-width: 360px) {
+  .payment-options {
+    grid-template-columns: 1fr !important;
+  }
+
+  .choice-row {
+    grid-template-columns: 1fr !important;
+  }
+
+  .schedule-inputs-card {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ============================================================
+   MODALS — always fit within the viewport
+============================================================ */
+.modal-backdrop {
+  padding: clamp(12px, 4vw, 20px);
+}
+
+.modal-card {
+  width: min(100%, 420px) !important;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+/* ============================================================
+   MAP PICKER — full-screen on mobile
+============================================================ */
+@media (max-width: 540px) {
+  .map-picker-card {
+    width: 100% !important;
+    max-height: 95vh !important;
+    border-radius: 20px !important;
+  }
+}
+
+/* ============================================================
+   FILTER ROW — smooth horizontal scroll without layout shift
+============================================================ */
+.filter-row {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+/* ============================================================
+   GENERAL TEXT SAFETY — prevent text from touching edges
+============================================================ */
+@media (max-width: 480px) {
+  .hero-content h2,
+  .hero-small,
+  .hero-description {
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+}
+
+/* ============================================================
+   SAVED ADDRESSES — Scalloped Verified Default Seal & Cards
+============================================================ */
+.saved-address-card {
+  background: #ffffff;
+  border: 1px solid #eae7df;
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.saved-address-card.is-default {
+  border-color: #c8e7d1;
+  background: #fcfffd;
+}
+
+.saved-address-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.saved-address-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+  flex-wrap: wrap;
+}
+
+.saved-address-street {
+  margin: 4px 0;
+  color: #444444;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.saved-address-city {
+  color: #777777;
+  font-size: 12px;
+}
+
+.default-address-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  background: #dcfce7;
+  color: #15803d;
+  padding: 3px 9px 3px 6px;
+  border-radius: 999px;
+}
+
+.saved-address-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.address-default-btn,
+.address-delete-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.address-default-btn {
+  color: #171717;
+}
+
+.address-default-btn:hover:not(:disabled) {
+  background: #ecfdf3;
+  color: #15803d;
+  transform: scale(1.08);
+}
+
+.address-default-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.address-delete-btn {
+  color: #D4030B;
+}
+
+.address-delete-btn:hover {
+  background: #fff0f0;
 }

@@ -11,6 +11,53 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ordersApi } from "../../api/client";
+import DeliveredStampBadge from "../../components/DeliveredStampBadge";
+
+const FILTER_LABELS = {
+  all: "All Orders",
+  active: "Active Orders",
+  delivered: "Delivered Orders",
+  cancelled: "Cancelled Orders",
+};
+
+const ACTIVE_STATUSES = [
+  "PLACED",
+  "ASSIGNED",
+  "PICKUP_IN_PROGRESS",
+  "PICKED_UP",
+  "IN_TRANSIT",
+  "OUT_FOR_DELIVERY",
+];
+
+function formatOrderStatus(status) {
+  switch (status) {
+    case "PLACED":
+      return "Order Placed";
+    case "ASSIGNED":
+      return "Partner Assigned";
+    case "PICKUP_IN_PROGRESS":
+      return "Picking Up";
+    case "PICKED_UP":
+      return "Picked Up";
+    case "OUT_FOR_DELIVERY":
+      return "Out for Delivery";
+    case "IN_TRANSIT":
+    default:
+      return "In Transit";
+  }
+}
+
+function formatRupees(paise = 0) {
+  const amount = Number(paise || 0) / 100;
+  return `₹${amount.toLocaleString("en-IN", {
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+function shortArea(address = "") {
+  return address.split(",")[0].trim() || "—";
+}
 
 function Orders() {
   const navigate = useNavigate();
@@ -35,25 +82,36 @@ function Orders() {
 
   const filteredOrders = orders.filter((order) => {
     if (filter === "all") return true;
-    if (filter === "active") {
-      return ["PLACED", "ASSIGNED", "PICKUP_IN_PROGRESS", "PICKED_UP", "IN_TRANSIT", "OUT_FOR_DELIVERY"].includes(
-        order.status,
-      );
-    }
+    if (filter === "active") return ACTIVE_STATUSES.includes(order.status);
     if (filter === "delivered") return order.status === "DELIVERED";
     if (filter === "cancelled") return order.status === "CANCELLED";
     return true;
   });
 
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case "DELIVERED":
-        return <span className="order-status delivered">Delivered</span>;
-      case "CANCELLED":
-        return <span className="order-status cancelled">Cancelled</span>;
-      default:
-        return <span className="order-status transit">In Transit</span>;
+  const renderStatusVisual = (status) => {
+    if (status === "DELIVERED") {
+      return <DeliveredStampBadge size={62} bgFill="#ffffff" label="Delivered" />;
     }
+    if (status === "CANCELLED") {
+      return (
+        <span className="order-status cancelled-status">
+          <XCircle size={13} />
+          Cancelled
+        </span>
+      );
+    }
+    return (
+      <span className="order-status transit">
+        <Clock3 size={13} />
+        {formatOrderStatus(status)}
+      </span>
+    );
+  };
+
+  const renderLeadingIcon = (status) => {
+    if (status === "DELIVERED") return <CheckCircle size={22} />;
+    if (status === "CANCELLED") return <XCircle size={22} />;
+    return <Truck size={22} />;
   };
 
   return (
@@ -94,6 +152,12 @@ function Orders() {
             className={`filter-btn ${filter === "delivered" ? "active" : ""}`}
             onClick={() => setFilter("delivered")}
           >
+            <DeliveredStampBadge
+              size={18}
+              color={filter === "delivered" ? "#ffffff" : "#15803d"}
+              bgFill={filter === "delivered" ? "#D4030B" : "#ffffff"}
+              label="Delivered"
+            />
             Delivered
           </button>
 
@@ -112,50 +176,87 @@ function Orders() {
           </div>
         ) : filteredOrders.length > 0 ? (
           <section className="order-section">
-            <h2>{filter.toUpperCase()} Orders ({filteredOrders.length})</h2>
+            <h2>{FILTER_LABELS[filter]} ({filteredOrders.length})</h2>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-              {filteredOrders.map((order) => (
-                <div
-                  key={order.id}
-                  className="order-card active-order"
-                  onClick={() => navigate(`/customer/order/${order.id}`)}
-                  style={{ cursor: "pointer" }}
-                >
-                  <div className="order-card-top">
-                    <div className="order-icon">
-                      <Truck size={22} />
+            <div className="orders-list">
+              {filteredOrders.map((order) => {
+                const statusClass =
+                  order.status === "DELIVERED"
+                    ? "delivered-order"
+                    : order.status === "CANCELLED"
+                    ? "cancelled-order"
+                    : "active-order";
+
+                return (
+                  <article
+                    key={order.id}
+                    className={`order-card ${statusClass}`}
+                    onClick={() => navigate(`/customer/order/${order.id}`)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        navigate(`/customer/order/${order.id}`);
+                      }
+                    }}
+                  >
+                    <div className="order-card-top">
+                      <div className="order-card-left">
+                        <div className="order-icon">
+                          {renderLeadingIcon(order.status)}
+                        </div>
+
+                        <div className="order-main-info">
+                          <strong className="order-tracking-id">
+                            {order.trackingNumber}
+                          </strong>
+                          <div className="order-route-text">
+                            <span>{shortArea(order.pickupAddress)}</span>
+                            <span className="route-arrow" aria-hidden="true">
+                              →
+                            </span>
+                            <span>{shortArea(order.dropAddress)}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="order-card-right">
+                        {renderStatusVisual(order.status)}
+                        <ChevronRight size={20} className="order-chevron" />
+                      </div>
                     </div>
 
-                    <div className="order-main-info">
-                      <strong>{order.trackingNumber}</strong>
-                      <span>
-                        {order.pickupAddress.split(",")[0]} → {order.dropAddress.split(",")[0]}
-                      </span>
+                    <div className="order-timeline-info">
+                      <div className="order-meta-left">
+                        <span className="order-date-text">
+                          {new Date(order.createdAt).toLocaleDateString("en-IN", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </span>
+                        <span className="order-meta-sep" aria-hidden="true">
+                          •
+                        </span>
+                        <span
+                          className={`order-speed-badge ${
+                            order.deliverySpeed === "EXPRESS" ? "express" : "standard"
+                          }`}
+                        >
+                          {order.deliverySpeed === "EXPRESS"
+                            ? "Express Delivery"
+                            : "Standard Delivery"}
+                        </span>
+                      </div>
+
+                      <strong className="order-fare">
+                        {formatRupees(order.fareTotalPaise)}
+                      </strong>
                     </div>
-
-                    <ChevronRight size={20} />
-                  </div>
-
-                  <div className="order-status-row">
-                    {getStatusBadge(order.status)}
-                    <strong>₹{order.fareTotalPaise / 100}</strong>
-                  </div>
-
-                  <div className="order-timeline-info">
-                    <small>
-                      {new Date(order.createdAt).toLocaleDateString("en-IN", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </small>
-                    <span>
-                      {order.deliverySpeed === "EXPRESS" ? "Express Delivery" : "Standard Delivery"}
-                    </span>
-                  </div>
-                </div>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           </section>
         ) : (

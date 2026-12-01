@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ordersApi, adminApi, dispatchApi } from "../../api/client";
+import DeliveredStampBadge from "../../components/DeliveredStampBadge";
 
 function Orders() {
   const navigate = useNavigate();
@@ -91,7 +92,11 @@ function Orders() {
               <div key={ord.id} className="form-card" style={{ padding: "16px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
                   <strong style={{ fontSize: "16px" }}>{ord.trackingNumber}</strong>
-                  <span className="status-badge">{ord.status}</span>
+                  {ord.status === "DELIVERED" ? (
+                    <DeliveredStampBadge size={50} bgFill="#ffffff" label="Delivered" />
+                  ) : (
+                    <span className="status-badge">{ord.status}</span>
+                  )}
                 </div>
 
                 <p style={{ margin: "4px 0", fontSize: "14px", color: "#444" }}>

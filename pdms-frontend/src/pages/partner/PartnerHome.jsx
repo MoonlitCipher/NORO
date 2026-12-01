@@ -149,7 +149,7 @@ function PartnerHome() {
               <span style={{ fontSize: "12px", fontWeight: "bold", color: "#D4030B", textTransform: "uppercase" }}>
                 ● Active Delivery Task
               </span>
-              <span className="status-badge">{activeJob.status.replace("_", " ")}</span>
+              <span className="status-badge">{activeJob.status.replace(/_/g, " ")}</span>
             </div>
 
             <h2 style={{ fontSize: "17px", margin: "4px 0" }}>{activeJob.trackingNumber}</h2>

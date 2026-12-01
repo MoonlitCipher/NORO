@@ -1,6 +1,7 @@
 import { ArrowLeft, Box, History, Home, Plus, UserRound } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "../../customer/customer.css";
+import DeliveredStampBadge from "../DeliveredStampBadge";
 
 export function NoroMark({ compact = false }) { return <div className={`noro-mark ${compact ? "compact" : ""}`}><img src="/NORO.png" alt="NORO" /></div>; }
 
@@ -20,7 +21,7 @@ export function SectionTitle({ title, action, onAction }) { return <div classNam
 
 export function OrderCard({ order, compact = false }) {
   const navigate = useNavigate(); const tone = order.status.toLowerCase().replace(" ", "-");
-  return <button className={`order-card ${compact ? "compact" : ""}`} onClick={() => navigate(`/customer/order/${order.id}`)}><span className="order-icon"><Box size={20} /></span><span className="order-copy"><strong>{order.from} <span>→</span> {order.to}</strong><small>{order.id} · {order.date}</small></span><span className="order-meta"><strong>₹{order.price}</strong><em className={tone}>{order.status}</em></span></button>;
+  return <button className={`order-card ${compact ? "compact" : ""}`} onClick={() => navigate(`/customer/order/${order.id}`)}><span className="order-icon"><Box size={20} /></span><span className="order-copy"><strong>{order.from} <span>→</span> {order.to}</strong><small>{order.id} · {order.date}</small></span><span className="order-meta"><strong>₹{order.price}</strong>{order.status === "Delivered" ? <DeliveredStampBadge size={44} bgFill="#ffffff" label="Delivered" /> : <em className={tone}>{order.status}</em>}</span></button>;
 }
 
 export function BookingProgress({ step, total = 3 }) {

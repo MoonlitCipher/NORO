@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import {
   ArrowLeft,
-  Bell,
   Truck,
   CreditCard,
   ChevronRight,
@@ -10,6 +9,8 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { notificationsApi } from "../../api/client";
+import DeliveredStampBadge from "../../components/DeliveredStampBadge";
+import AnimatedBellIcon from "../../components/AnimatedBellIcon";
 
 function Notifications() {
   const navigate = useNavigate();
@@ -81,7 +82,7 @@ function Notifications() {
         {/* TOP SUMMARY */}
         <div className="notification-summary">
           <div className="notification-summary-icon">
-            <Bell size={24} />
+            <AnimatedBellIcon size={30} />
           </div>
 
           <div>
@@ -143,6 +144,10 @@ function Notifications() {
                     })}
                   </small>
                 </div>
+
+                {/delivered/i.test(notif.title || "") && (
+                  <DeliveredStampBadge size={42} bgFill="#ffffff" label="Delivered" />
+                )}
 
                 <ChevronRight size={18} />
               </div>

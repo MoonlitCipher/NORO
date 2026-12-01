@@ -20,9 +20,11 @@ export function PublicNavbar() {
   return (
     <header style={{
       display: 'flex',
+      flexWrap: 'wrap',
       justifyContent: 'space-between',
       alignItems: 'center',
-      padding: '16px 24px',
+      gap: '12px',
+      padding: '14px 20px',
       background: '#151515',
       borderBottom: '1px solid #282828',
       position: 'sticky',
@@ -38,7 +40,7 @@ export function PublicNavbar() {
         </span>
       </div>
 
-      <nav style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
+      <nav style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center' }}>
         <Link to="/about" style={{ color: '#bbb', textDecoration: 'none', fontSize: '14px' }}>About</Link>
         <Link to="/services" style={{ color: '#bbb', textDecoration: 'none', fontSize: '14px' }}>Services</Link>
         <Link to="/how-it-works" style={{ color: '#bbb', textDecoration: 'none', fontSize: '14px' }}>How it Works</Link>

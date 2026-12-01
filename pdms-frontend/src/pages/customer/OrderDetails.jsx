@@ -7,12 +7,17 @@ import {
   Truck,
   Clock3,
   Headphones,
+  ChevronRight,
   Loader2,
   XCircle,
   AlertCircle,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ordersApi } from "../../api/client";
+import DeliveredStampBadge from "../../components/DeliveredStampBadge";
+import CancelOrderModal from "../../components/CancelOrderModal";
+import OrderSupportModal from "../../components/OrderSupportModal";
+import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
 import "./OrderDetails.css";
 
 function OrderDetails() {
@@ -22,7 +27,8 @@ function OrderDetails() {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [cancelling, setCancelling] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [showSupportModal, setShowSupportModal] = useState(false);
 
   useEffect(() => {
     async function fetchOrder() {
@@ -49,22 +55,14 @@ function OrderDetails() {
     fetchOrder();
   }, [id]);
 
-  const handleCancel = async () => {
-    const reason = prompt("Please provide a reason for cancellation:");
-    if (!reason) return;
-
-    setCancelling(true);
-    try {
-      await ordersApi.cancel(order.id, reason);
-      alert("Order cancelled successfully.");
-      // Refresh order
-      const updated = await ordersApi.getById(order.id);
-      setOrder(updated);
-    } catch (err) {
-      alert(err.message || "Could not cancel order.");
-    } finally {
-      setCancelling(false);
+  const handleConfirmCancel = async (reason) => {
+    const targetId = order?.id;
+    if (!targetId) {
+      throw new Error("Order record is unavailable right now. Please refresh.");
     }
+    await ordersApi.cancel(targetId, reason);
+    const updated = await ordersApi.getById(targetId);
+    setOrder(updated);
   };
 
   if (loading) {
@@ -116,7 +114,7 @@ function OrderDetails() {
           </div>
 
           <div className="details-status-content">
-            <strong>{orderData.status.replace("_", " ")}</strong>
+            <strong>{orderData.status.replace(/_/g, " ")}</strong>
             <span>
               {orderData.status === "DELIVERED"
                 ? "Delivered successfully"
@@ -126,8 +124,12 @@ function OrderDetails() {
             </span>
           </div>
 
-          {["IN_TRANSIT", "OUT_FOR_DELIVERY", "PICKUP_IN_PROGRESS"].includes(orderData.status) && (
-            <span className="details-live-badge">LIVE</span>
+          {orderData.status === "DELIVERED" ? (
+            <DeliveredStampBadge size={68} bgFill="#fffdf2" label="Delivered" />
+          ) : (
+            ["IN_TRANSIT", "OUT_FOR_DELIVERY", "PICKUP_IN_PROGRESS"].includes(orderData.status) && (
+              <span className="details-live-badge">LIVE</span>
+            )
           )}
         </div>
 
@@ -135,7 +137,7 @@ function OrderDetails() {
         <section className="details-card">
           <div className="details-card-heading">
             <div className="details-heading-icon">
-              <MapPin size={18} />
+              <FoldedMapLocationIcon width={24} height={22} />
             </div>
             <h2>Delivery Route</h2>
           </div>
@@ -237,31 +239,57 @@ function OrderDetails() {
             type="button"
             style={{
               width: "100%",
-              padding: "12px",
+              padding: "13px",
               background: "#fee2e2",
               color: "#b91c1c",
               border: "1px solid #f87171",
               borderRadius: "12px",
-              fontWeight: "600",
+              fontWeight: "700",
               cursor: "pointer",
               marginBottom: "16px",
             }}
-            disabled={cancelling}
-            onClick={handleCancel}
+            onClick={() => setShowCancelModal(true)}
           >
-            {cancelling ? "Processing..." : "Cancel Booking"}
+            Cancel Booking
           </button>
         )}
 
         {/* SUPPORT */}
         <button
+          type="button"
           className="help-btn"
-          onClick={() => alert("Support ticket opened. Our operations team will reach out.")}
+          onClick={() => setShowSupportModal(true)}
         >
-          <Headphones size={18} />
-          Need Help with this Order?
+          <span className="help-btn-left">
+            <span className="help-btn-icon" aria-hidden="true">
+              <Headphones size={20} className="help-btn-headset" />
+              <span className="help-btn-pulse" />
+            </span>
+            <span className="help-btn-copy">
+              <strong>Need Help with this Order?</strong>
+              <small>24/7 Live Support • Tap to chat with an agent</small>
+            </span>
+          </span>
+          <span className="help-btn-cta">
+            <span className="help-online-dot" aria-hidden="true" />
+            Get Help
+            <ChevronRight size={15} className="help-btn-arrow" />
+          </span>
         </button>
       </main>
+
+      <CancelOrderModal
+        isOpen={showCancelModal}
+        order={orderData}
+        onClose={() => setShowCancelModal(false)}
+        onConfirmCancel={handleConfirmCancel}
+      />
+
+      <OrderSupportModal
+        isOpen={showSupportModal}
+        order={orderData}
+        onClose={() => setShowSupportModal(false)}
+      />
     </div>
   );
 }

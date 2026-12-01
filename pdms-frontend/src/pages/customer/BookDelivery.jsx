@@ -1,7 +1,6 @@
 import {
   ArrowLeft,
   ChevronRight,
-  MapPin,
   Package,
   Clock3,
   Truck,
@@ -10,6 +9,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useBooking } from "../../context/BookingContext";
 import GoogleMapPicker from "../../components/maps/GoogleMapPicker";
+import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
 
 function BookDelivery() {
   const navigate = useNavigate();
@@ -59,7 +59,7 @@ function BookDelivery() {
         <section className="form-card">
           <div className="card-heading">
             <div className="card-heading-icon">
-              <MapPin size={21} />
+              <FoldedMapLocationIcon width={25} height={23} />
             </div>
 
             <div>

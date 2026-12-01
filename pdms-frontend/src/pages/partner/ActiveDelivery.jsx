@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { partnerApi } from "../../api/client";
+import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
 
 function ActiveDelivery() {
   const navigate = useNavigate();
@@ -146,7 +147,7 @@ function ActiveDelivery() {
         <section className="form-card" style={{ marginBottom: "16px" }}>
           <div className="card-heading">
             <div className="card-heading-icon">
-              <MapPin size={21} />
+              <FoldedMapLocationIcon width={25} height={23} />
             </div>
             <div>
               <h2>Route Details</h2>

@@ -4,9 +4,7 @@ import {
   User,
   Phone,
   Mail,
-  MapPin,
   Package,
-  Bell,
   HelpCircle,
   LogOut,
   ChevronRight,
@@ -14,6 +12,9 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { ordersApi } from "../../api/client";
+import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
+import AnimatedBellIcon from "../../components/AnimatedBellIcon";
+import DefaultSealIcon from "../../components/DefaultSealIcon";
 
 function Profile() {
   const navigate = useNavigate();
@@ -111,11 +112,14 @@ function Profile() {
 
           <div className="profile-info-row">
             <div className="profile-row-icon">
-              <MapPin size={18} />
+              <FoldedMapLocationIcon width={24} height={22} />
             </div>
 
             <div>
-              <small>Default City</small>
+              <small style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                <DefaultSealIcon size={13} fill="#15803d" />
+                Default City
+              </small>
               <strong>Nagercoil, Tamil Nadu</strong>
             </div>
           </div>
@@ -148,7 +152,7 @@ function Profile() {
             style={{ cursor: "pointer" }}
           >
             <div className="profile-menu-icon">
-              <MapPin size={20} />
+              <FoldedMapLocationIcon width={24} height={22} />
             </div>
 
             <div className="profile-menu-text">
@@ -165,7 +169,7 @@ function Profile() {
             style={{ cursor: "pointer" }}
           >
             <div className="profile-menu-icon">
-              <Bell size={20} />
+              <AnimatedBellIcon size={26} />
             </div>
 
             <div className="profile-menu-text">

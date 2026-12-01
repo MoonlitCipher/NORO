@@ -4,7 +4,6 @@ import {
   AlertCircle,
   ArrowRight,
   BadgeCheck,
-  Bell,
   Box,
   Building2,
   CalendarClock,
@@ -47,6 +46,9 @@ import {
   SectionTitle,
 } from "../../components/customer/CustomerUI";
 import { notificationIcons, quickActions } from "../../customer/customerData";
+import DeliveredStampBadge from "../../components/DeliveredStampBadge";
+import AnimatedBellIcon from "../../components/AnimatedBellIcon";
+import LiveTrackTruckIcon from "../../components/LiveTrackTruckIcon";
 
 // Mercator projection helpers for dynamic slippy map
 function project(lat, lng, zoom) {
@@ -797,7 +799,7 @@ export function DashboardPage() {
           aria-label="Notifications"
           onClick={() => navigate("/customer/notifications")}
         >
-          <Bell size={20} />
+          <AnimatedBellIcon size={26} />
           {notifications.some((n) => n.unread) && <i />}
         </button>
       </header>
@@ -821,7 +823,17 @@ export function DashboardPage() {
             </div>
             <span className="track-strip">
               Track parcel · {active.id}
-              <Navigation size={16} />
+              <span
+                style={{
+                  background: "#ffffff",
+                  borderRadius: "999px",
+                  padding: "2px 7px",
+                  display: "inline-flex",
+                  alignItems: "center",
+                }}
+              >
+                <LiveTrackTruckIcon width={32} height={19} />
+              </span>
             </span>
           </button>
         ) : (
@@ -1689,6 +1701,14 @@ export function TrackingPage() {
                 <strong>{label}</strong>
                 <small>{time}</small>
               </p>
+              {label === "Delivered" && (
+                <DeliveredStampBadge
+                  size={44}
+                  bgFill="#ffffff"
+                  color={done ? "#15803d" : "#64748b"}
+                  label="Delivered"
+                />
+              )}
             </div>
           ))}
         </div>
@@ -1723,8 +1743,17 @@ export function OrdersPage() {
             <button
               key={item}
               className={filter === item ? "active" : ""}
+              style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
               onClick={() => setFilter(item)}
             >
+              {item === "Delivered" && (
+                <DeliveredStampBadge
+                  size={17}
+                  color={filter === item ? "#fde10f" : "#15803d"}
+                  bgFill={filter === item ? "#201b19" : "#ffffff"}
+                  label="Delivered"
+                />
+              )}
               {item}
             </button>
           ))}

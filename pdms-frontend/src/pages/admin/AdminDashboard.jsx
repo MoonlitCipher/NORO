@@ -3,7 +3,6 @@ import {
   ArrowUpRight,
   CreditCard,
   Loader2,
-  MapPin,
   Package,
   RefreshCw,
   Sliders,
@@ -12,7 +11,18 @@ import {
 import { useNavigate } from "react-router-dom";
 import { adminApi } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
+import DeliveredStampBadge from "../../components/DeliveredStampBadge";
+import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
+import LiveTrackTruckIcon from "../../components/LiveTrackTruckIcon";
 import "./AdminDashboard.css";
+
+function LiveFleetMapGlyph({ size = 19 }) {
+  return <FoldedMapLocationIcon width={size + 6} height={size + 4} />;
+}
+
+function ActiveDeliveriesTruckGlyph({ size = 19 }) {
+  return <LiveTrackTruckIcon width={size + 14} height={size + 2} />;
+}
 
 const modules = [
   {
@@ -32,7 +42,7 @@ const modules = [
   {
     title: "Live fleet",
     description: "View active deliveries and partner locations",
-    icon: MapPin,
+    icon: LiveFleetMapGlyph,
     href: "/admin/tracking",
     tone: "red",
   },
@@ -109,7 +119,7 @@ function AdminDashboard() {
       label: "Active deliveries",
       value: metrics ? formatCount(metrics.activeOrders) : "—",
       detail: `${formatCount(metrics?.deliveredOrders)} delivered to date`,
-      icon: MapPin,
+      icon: ActiveDeliveriesTruckGlyph,
       tone: "red",
       href: "/admin/tracking",
     },
@@ -213,9 +223,13 @@ function AdminDashboard() {
                       <strong>{order.trackingNumber || "Order"}</strong>
                       <small>{order.customer?.name || "Customer"} · {formatRupees((order.fareTotalPaise || 0) / 100)}</small>
                     </span>
-                    <span className={`admin-dashboard__status is-${String(order.status || "unknown").toLowerCase()}`}>
-                      {(order.status || "Unknown").replaceAll("_", " ")}
-                    </span>
+                    {order.status === "DELIVERED" ? (
+                      <DeliveredStampBadge size={44} bgFill="#fbfafa" label="Delivered" />
+                    ) : (
+                      <span className={`admin-dashboard__status is-${String(order.status || "unknown").toLowerCase()}`}>
+                        {(order.status || "Unknown").replaceAll("_", " ")}
+                      </span>
+                    )}
                   </article>
                 ))}
               </div>

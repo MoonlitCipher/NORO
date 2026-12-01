@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { partnerApi } from "../../api/client";
+import DeliveredStampBadge from "../../components/DeliveredStampBadge";
 
 function DeliveryHistory() {
   const navigate = useNavigate();
@@ -54,18 +55,22 @@ function DeliveryHistory() {
               <div key={order.id} className="form-card" style={{ padding: "16px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
                   <strong>{order.trackingNumber}</strong>
-                  <span
-                    style={{
-                      fontSize: "12px",
-                      padding: "2px 8px",
-                      borderRadius: "6px",
-                      background: order.status === "DELIVERED" ? "#dcfce7" : "#fee2e2",
-                      color: order.status === "DELIVERED" ? "#166534" : "#991b1b",
-                      fontWeight: "bold",
-                    }}
-                  >
-                    {order.status}
-                  </span>
+                  {order.status === "DELIVERED" ? (
+                    <DeliveredStampBadge size={52} bgFill="#ffffff" label="Delivered" />
+                  ) : (
+                    <span
+                      style={{
+                        fontSize: "12px",
+                        padding: "2px 8px",
+                        borderRadius: "6px",
+                        background: "#fee2e2",
+                        color: "#991b1b",
+                        fontWeight: "bold",
+                      }}
+                    >
+                      {order.status}
+                    </span>
+                  )}
                 </div>
 
                 <p style={{ fontSize: "14px", margin: "4px 0", color: "#444" }}>

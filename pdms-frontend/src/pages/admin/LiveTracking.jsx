@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import {
   ArrowLeft,
-  MapPin,
   Truck,
   Loader2,
   Navigation,
@@ -9,6 +8,8 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { adminApi } from "../../api/client";
+import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
+import LiveTrackTruckIcon from "../../components/LiveTrackTruckIcon";
 
 function LiveTracking() {
   const navigate = useNavigate();
@@ -59,7 +60,7 @@ function LiveTracking() {
                   </div>
 
                   <p style={{ margin: "4px 0", fontSize: "14px", color: "#444" }}>
-                    <b>Current Status:</b> {del.status.replace("_", " ")}
+                    <b>Current Status:</b> {del.status.replace(/_/g, " ")}
                   </p>
 
                   <div style={{ fontSize: "13px", color: "#555", margin: "6px 0" }}>
@@ -68,8 +69,9 @@ function LiveTracking() {
                   </div>
 
                   {latestLoc && (
-                    <div style={{ background: "#f0fdf4", padding: "8px 12px", borderRadius: "8px", margin: "8px 0", fontSize: "12px", color: "#166534" }}>
-                      <><MapPin size={14} style={{ verticalAlign: "middle", marginRight: 4 }} aria-hidden="true" /> Last GPS: {latestLoc.latitude.toFixed(4)}, {latestLoc.longitude.toFixed(4)} ({latestLoc.speed || 0} km/h)</>
+                    <div style={{ background: "#f0fdf4", padding: "8px 12px", borderRadius: "8px", margin: "8px 0", fontSize: "12px", color: "#166534", display: "flex", alignItems: "center", gap: "6px" }}>
+                      <FoldedMapLocationIcon width={20} height={18} />
+                      <span>Last GPS: {latestLoc.latitude.toFixed(4)}, {latestLoc.longitude.toFixed(4)} ({latestLoc.speed || 0} km/h)</span>
                     </div>
                   )}
 
@@ -78,6 +80,17 @@ function LiveTracking() {
                     style={{ marginTop: "8px", padding: "8px" }}
                     onClick={() => navigate(`/customer/track?id=${del.trackingNumber}`)}
                   >
+                    <span
+                      style={{
+                        background: "#ffffff",
+                        borderRadius: "999px",
+                        padding: "2px 8px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                      }}
+                    >
+                      <LiveTrackTruckIcon width={34} height={20} />
+                    </span>
                     Open Live Timeline
                   </button>
                 </div>
