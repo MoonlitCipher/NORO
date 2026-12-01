@@ -120,8 +120,8 @@ function Payment() {
 
   const handlePay = async () => {
     if (!user) {
-      alert("Please login first to confirm your booking.");
-      navigate("/customer/login");
+      setError("Please sign in to confirm your booking.");
+      navigate("/customer/login", { replace: true });
       return;
     }
 

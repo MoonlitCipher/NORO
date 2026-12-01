@@ -17,6 +17,7 @@ import { useTrackingSocket } from "../../hooks/useTrackingSocket";
 import DeliveredStampBadge from "../../components/DeliveredStampBadge";
 import OrderStatusStamp from "../../components/OrderStatusStamp";
 import NoroHomeLogo from "../../components/NoroHomeLogo";
+import NoroActionModal from "../../components/NoroActionModal";
 import { PageHelpButton } from "../../components/FloatingHelpWidget";
 import { formatDuration } from "../../utils/formatDuration";
 
@@ -28,6 +29,7 @@ function TrackDelivery() {
   const paramId = queryParams.get("id") || "PDMS-10246";
 
   const [order, setOrder] = useState(null);
+  const [chatOpen, setChatOpen] = useState(false);
 
   const { connectionStatus, liveLocation } = useTrackingSocket(order?.id || paramId);
 
@@ -198,7 +200,7 @@ function TrackDelivery() {
               Call
             </button>
 
-            <button onClick={() => alert(`Messaging ${partnerName} via PDMS Chat`)}>
+            <button type="button" onClick={() => setChatOpen(true)}>
               <MessageCircle size={18} />
               Message
             </button>
@@ -285,6 +287,19 @@ function TrackDelivery() {
         </section>
       </main>
       <PageHelpButton order={trackingData} />
+
+      <NoroActionModal
+        isOpen={chatOpen}
+        mode="result"
+        scene="supportSent"
+        pillVariant="order"
+        pillText={partnerName}
+        title="NORO Partner Channel"
+        description={`You can reach ${partnerName} directly by phone (${partnerPhone}) or open Help & Support for live operations coordination.`}
+        confirmLabel="Got It"
+        onConfirm={() => setChatOpen(false)}
+        onClose={() => setChatOpen(false)}
+      />
     </div>
   );
 }

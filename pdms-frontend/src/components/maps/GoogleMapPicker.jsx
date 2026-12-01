@@ -40,6 +40,7 @@ export function GoogleMapPicker({
   const [geoLocating, setGeoLocating] = useState(false);
   const [mapsApiLoaded, setMapsApiLoaded] = useState(false);
   const [apiError, setApiError] = useState(null);
+  const [geoError, setGeoError] = useState("");
 
   const activeModeRef = useRef(activeSelectionMode);
   const onPickupChangeRef = useRef(onPickupChange);
@@ -231,8 +232,9 @@ export function GoogleMapPicker({
 
   // Use current GPS location
   const handleUseCurrentLocation = () => {
+    setGeoError('');
     if (!navigator.geolocation) {
-      alert('Geolocation is not supported by your browser.');
+      setGeoError('Geolocation is not supported by your browser.');
       return;
     }
 
@@ -240,6 +242,7 @@ export function GoogleMapPicker({
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setGeoLocating(false);
+        setGeoError('');
         const { latitude, longitude } = position.coords;
         if (mapInstanceRef.current) {
           mapInstanceRef.current.panTo({ lat: latitude, lng: longitude });
@@ -253,7 +256,7 @@ export function GoogleMapPicker({
       },
       (err) => {
         setGeoLocating(false);
-        alert(`Location permission denied or unavailable: ${err.message}`);
+        setGeoError(`Location unavailable: ${err.message}`);
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
@@ -340,6 +343,25 @@ export function GoogleMapPicker({
           GPS
         </button>
       </div>
+
+      {geoError && (
+        <div
+          role="alert"
+          style={{
+            padding: '8px 14px',
+            background: '#450a0a',
+            color: '#fecaca',
+            fontSize: '12px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            borderBottom: '1px solid #7f1d1d',
+          }}
+        >
+          <AlertTriangle size={14} style={{ flexShrink: 0 }} />
+          <span>{geoError}</span>
+        </div>
+      )}
 
       {/* MAP CANVAS CONTAINER */}
       <div

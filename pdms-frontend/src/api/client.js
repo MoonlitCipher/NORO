@@ -193,7 +193,10 @@ export const authApi = {
 export const ordersApi = {
   create: (data) => api.post('/orders', data),
   list: (params = {}) => {
-    const query = new URLSearchParams(params).toString();
+    const clean = Object.fromEntries(
+      Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
+    );
+    const query = new URLSearchParams(clean).toString();
     return api.get(`/orders${query ? `?${query}` : ''}`);
   },
   getById: (id) => api.get(`/orders/${id}`),

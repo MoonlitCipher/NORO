@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 170" fill="none">
+  <style>
+    @keyframes kycCardFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes kycShieldPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    @keyframes kycSparkle {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.12); }
+    }
+    .kyc-id-card { animation: kycCardFloat 2.4s ease-in-out infinite; transform-origin: 124px 90px; }
+    .kyc-seal-badge { animation: kycShieldPulse 2s ease-in-out infinite; transform-origin: 184px 66px; }
+    .kyc-spark { animation: kycSparkle 1.8s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .kyc-id-card, .kyc-seal-badge, .kyc-spark { animation: none; }
+    }
+  </style>
+
+  <circle cx="130" cy="86" r="72" fill="#ECFDF5" />
+  <ellipse cx="130" cy="148" rx="76" ry="7" fill="rgba(23, 23, 23, 0.09)" />
+
+  <g class="kyc-spark">
+    <path d="M56 54 L59 61 L66 64 L59 67 L56 74 L53 67 L46 64 L53 61 Z" fill="#FDE10F" />
+    <circle cx="206" cy="112" r="4" fill="#22C55E" />
+  </g>
+
+  <g class="kyc-id-card">
+    <rect x="66" y="48" width="116" height="82" rx="14" fill="#FFFFFF" stroke="#171717" stroke-width="2.5" />
+    <rect x="66" y="48" width="116" height="22" rx="14" fill="#FDE10F" />
+    <rect x="66" y="60" width="116" height="10" fill="#FDE10F" />
+    <rect x="78" y="80" width="28" height="32" rx="8" fill="#FEE2E2" stroke="#D4030B" stroke-width="2" />
+    <circle cx="92" cy="91" r="6" fill="#171717" />
+    <path d="M83 107 C85 101 99 101 101 107" stroke="#171717" stroke-width="2.2" stroke-linecap="round" />
+    <rect x="114" y="82" width="52" height="7" rx="3.5" fill="#171717" />
+    <rect x="114" y="95" width="42" height="6" rx="3" fill="#9CA3AF" />
+    <rect x="114" y="106" width="32" height="6" rx="3" fill="#22C55E" />
+  </g>
+
+  <g class="kyc-seal-badge">
+    <path d="M184 42 L205 50 V70 C205 84 195 93 184 98 C173 93 163 84 163 70 V50 Z" fill="#16A34A" stroke="#FFFFFF" stroke-width="3" />
+    <path d="M175 68 L181.5 74.5 L194 61" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>

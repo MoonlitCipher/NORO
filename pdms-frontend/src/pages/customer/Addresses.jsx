@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import {
+  AlertCircle,
   ArrowLeft,
   Plus,
   Trash2,
@@ -10,6 +11,7 @@ import { usersApi } from "../../api/client";
 import DefaultSealIcon from "../../components/DefaultSealIcon";
 import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
 import NoroHomeLogo from "../../components/NoroHomeLogo";
+import NoroActionModal from "../../components/NoroActionModal";
 import { PageHelpButton } from "../../components/FloatingHelpWidget";
 
 function Addresses() {
@@ -26,14 +28,18 @@ function Addresses() {
   const [isDefault] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [settingDefaultId, setSettingDefaultId] = useState(null);
+  const [deletingTarget, setDeletingTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [errorBanner, setErrorBanner] = useState("");
 
   const fetchAddresses = async () => {
     setLoading(true);
+    setErrorBanner("");
     try {
       const list = await usersApi.getAddresses();
       setAddresses(list || []);
     } catch (e) {
-      console.warn(e);
+      setErrorBanner(e.message || "Could not load saved addresses.");
     } finally {
       setLoading(false);
     }
@@ -46,6 +52,7 @@ function Addresses() {
   const handleAdd = async (e) => {
     e.preventDefault();
     setSubmitting(true);
+    setErrorBanner("");
     try {
       await usersApi.addAddress({
         label,
@@ -60,30 +67,35 @@ function Addresses() {
       setArea("");
       await fetchAddresses();
     } catch (err) {
-      alert(err.message || "Failed to add address");
+      setErrorBanner(err.message || "Failed to add address.");
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleDelete = async (id) => {
-    if (confirm("Delete this address?")) {
-      try {
-        await usersApi.deleteAddress(id);
-        setAddresses((prev) => prev.filter((a) => a.id !== id));
-      } catch (e) {
-        alert(e.message);
-      }
+  const handleDeleteConfirm = async () => {
+    if (!deletingTarget) return;
+    setDeleting(true);
+    setErrorBanner("");
+    try {
+      await usersApi.deleteAddress(deletingTarget.id);
+      setAddresses((prev) => prev.filter((a) => a.id !== deletingTarget.id));
+      setDeletingTarget(null);
+    } catch (e) {
+      setErrorBanner(e.message || "Failed to delete address.");
+    } finally {
+      setDeleting(false);
     }
   };
 
   const handleSetDefault = async (id) => {
     setSettingDefaultId(id);
+    setErrorBanner("");
     try {
       await usersApi.setDefaultAddress(id);
       await fetchAddresses();
     } catch (e) {
-      alert(e.message);
+      setErrorBanner(e.message || "Failed to update default address.");
     } finally {
       setSettingDefaultId(null);
     }
@@ -103,6 +115,27 @@ function Addresses() {
       </header>
 
       <main className="form-page" style={{ padding: "16px" }}>
+        {errorBanner && (
+          <div
+            role="alert"
+            className="noro-anim-card"
+            style={{
+              background: "#fee2e2",
+              color: "#991b1b",
+              padding: "11px 14px",
+              borderRadius: "12px",
+              fontSize: "13px",
+              fontWeight: "600",
+              marginBottom: "14px",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+            }}
+          >
+            <AlertCircle size={16} style={{ flexShrink: 0 }} />
+            <span>{errorBanner}</span>
+          </div>
+        )}
         <button
           className="continue-btn"
           style={{ marginBottom: "16px", background: "#FDE10F", color: "#171717" }}
@@ -211,7 +244,7 @@ function Addresses() {
                   <button
                     type="button"
                     className="address-delete-btn"
-                    onClick={() => handleDelete(addr.id)}
+                    onClick={() => setDeletingTarget(addr)}
                     title="Delete address"
                     aria-label={`Delete ${addr.label} address`}
                   >
@@ -224,6 +257,23 @@ function Addresses() {
         )}
       </main>
       <PageHelpButton />
+
+      <NoroActionModal
+        isOpen={Boolean(deletingTarget)}
+        mode="confirm"
+        scene="confirmDelete"
+        pillVariant="danger"
+        pillText={deletingTarget?.label || "Saved Address"}
+        title="Delete Saved Address?"
+        description={`Remove "${deletingTarget?.street || ""}, ${deletingTarget?.area || ""}" from your address book?`}
+        confirmLabel="Delete Address"
+        cancelLabel="Keep It"
+        loading={deleting}
+        onConfirm={handleDeleteConfirm}
+        onClose={() => {
+          if (!deleting) setDeletingTarget(null);
+        }}
+      />
     </div>
   );
 }
