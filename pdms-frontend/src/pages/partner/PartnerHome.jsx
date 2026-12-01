@@ -3,13 +3,9 @@ import {
   Truck,
   Power,
   Package,
-  DollarSign,
   Clock3,
   ChevronRight,
   ShieldCheck,
-  MapPin,
-  Loader2,
-  AlertCircle,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { partnerApi, earningsApi } from "../../api/client";
@@ -27,12 +23,10 @@ function PartnerHome() {
   const [availableCount, setAvailableCount] = useState(0);
   const [earnings, setEarnings] = useState(null);
   const [isOnline, setIsOnline] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState(false);
 
   useEffect(() => {
     async function loadData() {
-      setLoading(true);
       try {
         const [prof, active, available, earn] = await Promise.all([
           partnerApi.getProfile().catch(() => null),
@@ -50,8 +44,6 @@ function PartnerHome() {
         setEarnings(earn);
       } catch (e) {
         console.warn("Failed to load partner dashboard data", e);
-      } finally {
-        setLoading(false);
       }
     }
 
@@ -72,7 +64,6 @@ function PartnerHome() {
   };
 
   const partnerName = profile?.user?.name || user?.name || "Raj Kumar";
-  const vehicle = profile?.vehicles?.[0];
 
   return (
     <div className="app">

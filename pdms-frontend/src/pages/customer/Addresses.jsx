@@ -21,7 +21,7 @@ function Addresses() {
   const [label, setLabel] = useState("Home");
   const [street, setStreet] = useState("");
   const [area, setArea] = useState("");
-  const [city, setCity] = useState("Nagercoil");
+  const [city] = useState("Nagercoil");
   const [postalCode, setPostalCode] = useState("629001");
   const [isDefault] = useState(false);
   const [submitting, setSubmitting] = useState(false);

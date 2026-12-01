@@ -8,7 +8,6 @@ import {
   MessageCircle,
   Check,
   Clock3,
-  Loader2,
   Star,
   Radio,
 } from "lucide-react";
@@ -28,20 +27,16 @@ function TrackDelivery() {
   const paramId = queryParams.get("id") || "PDMS-10246";
 
   const [order, setOrder] = useState(null);
-  const [loading, setLoading] = useState(true);
 
   const { connectionStatus, liveLocation } = useTrackingSocket(order?.id || paramId);
 
   useEffect(() => {
     async function loadTracking() {
-      setLoading(true);
       try {
         const data = await ordersApi.track(paramId);
         setOrder(data);
       } catch (err) {
         console.warn("Could not track order directly, loading demo data", err);
-      } finally {
-        setLoading(false);
       }
     }
 
@@ -229,7 +224,7 @@ function TrackDelivery() {
               const stampStatus =
                 evKey === "DELIVERED" || /delivered/i.test(evTitle)
                   ? "DELIVERED"
-                  : evKey === "CANCELLED" || /cancell?ed/i.test(evTitle)
+                  : evKey === "CANCELLED" || /canceled|cancelled/i.test(evTitle)
                   ? "CANCELLED"
                   : evKey === "PLACED" || /placed|booked/i.test(evTitle)
                   ? "PLACED"

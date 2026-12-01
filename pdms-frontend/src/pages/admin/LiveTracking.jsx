@@ -3,8 +3,6 @@ import {
   ArrowLeft,
   Truck,
   Loader2,
-  Navigation,
-  Clock,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { adminApi } from "../../api/client";

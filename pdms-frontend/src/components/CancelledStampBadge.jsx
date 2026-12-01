@@ -8,7 +8,7 @@ import cancelledStampImg from "./theme/cancelled-stamp.svg";
 export function CancelledStampArtwork({
   color = "#dc2626",
   distressed = true,
-  transform,
+  transform = undefined,
 }) {
   const rawId = useId();
   const uid = rawId.replace(/:/g, "");
@@ -83,7 +83,7 @@ export default function CancelledStampBadge({
   color = "#dc2626",
   className = "",
   label = "Cancelled",
-  distressed,
+  distressed = undefined,
 }) {
   if (color.toLowerCase() === "#dc2626" && distressed !== false) {
     return (

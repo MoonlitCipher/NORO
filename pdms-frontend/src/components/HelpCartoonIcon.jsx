@@ -6,8 +6,8 @@ import helpCartoonImg from "./theme/help-cartoon.svg";
  */
 export default function HelpCartoonIcon({
   size = 48,
-  width,
-  height,
+  width = undefined,
+  height = undefined,
   className = "",
   ...props
 }) {

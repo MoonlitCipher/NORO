@@ -1,4 +1,3 @@
-import React from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { resolveNoroHomePath } from '../../utils/noroHome';
@@ -9,11 +8,6 @@ import {
   Truck,
   ShieldCheck,
   Clock,
-  ArrowRight,
-  FileText,
-  Mail,
-  Phone,
-  CheckCircle2,
 } from 'lucide-react';
 
 export function PublicNavbar() {

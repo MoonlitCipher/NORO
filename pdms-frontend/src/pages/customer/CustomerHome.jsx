@@ -9,7 +9,6 @@ import {
   Clock3,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
 import { ordersApi, notificationsApi } from "../../api/client";
 import LiveTrackTruckIcon from "../../components/LiveTrackTruckIcon";
 import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
@@ -21,15 +20,12 @@ import deliveryPhotoImg from "../../components/theme/delivery-photo.jpg";
 
 function CustomerHome() {
   const navigate = useNavigate();
-  const { user } = useAuth();
 
   const [activeOrder, setActiveOrder] = useState(null);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function fetchData() {
-      setLoading(true);
       try {
         // Fetch active orders
         const ordersRes = await ordersApi.list({ limit: 5 });
@@ -45,8 +41,6 @@ function CustomerHome() {
         setUnreadNotifications(unread);
       } catch (err) {
         console.warn("Error fetching dashboard data", err);
-      } finally {
-        setLoading(false);
       }
     }
 

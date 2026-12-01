@@ -150,7 +150,7 @@ function Notifications() {
 
                 {/delivered/i.test(notif.title || "") ? (
                   <OrderStatusStamp status="DELIVERED" size={42} bgFill="#ffffff" label="Delivered" />
-                ) : /cancell?ed/i.test(notif.title || "") ? (
+                ) : /canceled|cancelled/i.test(notif.title || "") ? (
                   <OrderStatusStamp status="CANCELLED" size={42} bgFill="#ffffff" label="Cancelled" />
                 ) : /transit|picked up|out for delivery|dispatched/i.test(notif.title || "") ? (
                   <OrderStatusStamp status="IN_TRANSIT" size={42} bgFill="#ffffff" label="In Transit" />

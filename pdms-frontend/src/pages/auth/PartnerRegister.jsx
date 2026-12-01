@@ -23,7 +23,7 @@ function PartnerRegister() {
   const [password, setPassword] = useState("");
   const [vehicleType, setVehicleType] = useState("BIKE");
   const [plateNumber, setPlateNumber] = useState("");
-  const [makeModel, setMakeModel] = useState("Honda Activa");
+  const [makeModel] = useState("Honda Activa");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 

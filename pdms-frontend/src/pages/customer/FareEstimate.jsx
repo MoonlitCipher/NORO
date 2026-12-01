@@ -63,7 +63,18 @@ function FareEstimate() {
     }
 
     fetchQuote();
-  }, [booking.deliverySpeed, booking.packageWeightKg, booking.pickupAddress, booking.dropAddress]);
+  }, [
+    booking.pickupAddress,
+    booking.dropAddress,
+    booking.pickupLat,
+    booking.pickupLng,
+    booking.dropLat,
+    booking.dropLng,
+    booking.deliverySpeed,
+    booking.packageType,
+    booking.packageWeightKg,
+    updateBooking,
+  ]);
 
   const baseFare = quote ? quote.baseFarePaise / 100 : 80;
   const distanceCharge = quote ? quote.distanceChargePaise / 100 : 50;
@@ -189,6 +200,12 @@ function FareEstimate() {
             <Truck size={22} />
             <h2>Fare Breakdown</h2>
           </div>
+
+          {error && (
+            <p style={{ margin: "0 0 12px", fontSize: "12px", color: "#b45309", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: "8px", padding: "8px 10px" }}>
+              {error}
+            </p>
+          )}
 
           {loading ? (
             <div style={{ padding: "20px", textAlign: "center", color: "#666" }}>

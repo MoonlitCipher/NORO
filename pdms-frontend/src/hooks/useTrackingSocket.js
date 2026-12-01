@@ -67,7 +67,7 @@ export function useTrackingSocket(orderId, token) {
       setError(err?.message || 'Connection to tracking gateway failed');
     });
 
-    socket.on('disconnect', (reason) => {
+    socket.on('disconnect', (_reason) => {
       setConnectionStatus('disconnected');
     });
 

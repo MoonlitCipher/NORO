@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   ArrowLeft,
   Search,
@@ -19,7 +19,7 @@ function Orders() {
   const [assigningOrderId, setAssigningOrderId] = useState(null);
   const [selectedPartnerId, setSelectedPartnerId] = useState("");
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
       const [ordRes, partList] = await Promise.all([
@@ -33,11 +33,11 @@ function Orders() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [search]);
 
   useEffect(() => {
     loadData();
-  }, [search]);
+  }, [loadData]);
 
   const handleManualAssign = async (orderId) => {
     if (!selectedPartnerId) {

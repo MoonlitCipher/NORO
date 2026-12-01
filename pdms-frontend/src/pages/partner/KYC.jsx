@@ -2,10 +2,6 @@ import { useState, useEffect } from "react";
 import {
   ArrowLeft,
   ShieldCheck,
-  FileText,
-  Upload,
-  CheckCircle,
-  AlertTriangle,
   Loader2,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -21,7 +17,7 @@ function KYC() {
 
   const [docType, setDocType] = useState("DRIVING_LICENSE");
   const [documentNumber, setDocumentNumber] = useState("");
-  const [fileUrl, setFileUrl] = useState("/uploads/docs/license-sample.jpg");
+  const [fileUrl] = useState("/uploads/docs/license-sample.jpg");
 
   const loadProfile = async () => {
     setLoading(true);

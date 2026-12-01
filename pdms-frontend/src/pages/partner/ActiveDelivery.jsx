@@ -19,7 +19,7 @@ function ActiveDelivery() {
   const [activeJob, setActiveJob] = useState(null);
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState(false);
-  const [proofNotes, setProofNotes] = useState("");
+  const [proofNotes] = useState("");
 
   const loadJob = async () => {
     setLoading(true);

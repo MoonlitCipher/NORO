@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useCallback, useContext, useState, useEffect } from 'react';
 
 const defaultBooking = {
   pickupAddress: 'Parvathipuram, Nagercoil',
@@ -36,15 +36,15 @@ export function BookingProvider({ children }) {
     }
   }, [booking]);
 
-  const updateBooking = (fields) => {
+  const updateBooking = useCallback((fields) => {
     setBooking((prev) => ({ ...prev, ...fields }));
-  };
+  }, []);
 
-  const resetBooking = () => {
+  const resetBooking = useCallback(() => {
     setBooking(defaultBooking);
     sessionStorage.removeItem('noro_booking');
     sessionStorage.removeItem('nextus_booking');
-  };
+  }, []);
 
   return (
     <BookingContext.Provider value={{ booking, updateBooking, resetBooking }}>

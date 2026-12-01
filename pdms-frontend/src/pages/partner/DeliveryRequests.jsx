@@ -3,8 +3,6 @@ import {
   ArrowLeft,
   Package,
   MapPin,
-  Truck,
-  CheckCircle,
   Loader2,
   RefreshCw,
 } from "lucide-react";

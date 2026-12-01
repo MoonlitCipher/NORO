@@ -2007,7 +2007,7 @@ export function NotificationsPage() {
                   </div>
                   {/delivered/i.test(item.title || "") ? (
                     <DeliveredStampBadge size={40} bgFill="#ffffff" label="Delivered" />
-                  ) : /cancell?ed/i.test(item.title || "") ? (
+                  ) : /canceled|cancelled/i.test(item.title || "") ? (
                     <CancelledStampBadge size={40} label="Cancelled" />
                   ) : null}
                   {item.unread && <i />}

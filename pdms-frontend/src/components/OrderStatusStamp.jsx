@@ -63,8 +63,8 @@ function TintedCircularStamp({
       viewBox="0 0 120 120"
       role="img"
       aria-label={label || ringText}
-      title={label || ringText}
     >
+      <title>{label || ringText}</title>
       <defs>
         <path id={topArcId} d="M 22.5 60 A 37.5 37.5 0 0 1 97.5 60" />
         <path id={bottomArcId} d="M 15 60 A 45 45 0 0 0 105 60" />
