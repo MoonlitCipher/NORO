@@ -116,9 +116,9 @@ function Orders() {
                 {!ord.partner && ord.status === "PLACED" && (
                   <div style={{ marginTop: "12px", paddingTop: "10px", borderTop: "1px solid #eee" }}>
                     {assigningOrderId === ord.id ? (
-                      <div style={{ display: "flex", gap: "8px" }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
                         <select
-                          style={{ flex: 1, padding: "8px", borderRadius: "8px", border: "1px solid #ddd" }}
+                          style={{ flex: "1 1 180px", minWidth: 0, padding: "8px", borderRadius: "8px", border: "1px solid #ddd" }}
                           value={selectedPartnerId}
                           onChange={(e) => setSelectedPartnerId(e.target.value)}
                         >

@@ -84,7 +84,7 @@ function Earnings() {
             ₹{data?.totalEarnedRupees || 0}
           </h2>
 
-          <div style={{ display: "flex", justifyContent: "space-between", marginTop: "16px", paddingTop: "12px", borderTop: "1px solid #444" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", marginTop: "16px", paddingTop: "12px", borderTop: "1px solid #444" }}>
             <div>
               <small style={{ color: "#aaa" }}>Available for Payout</small>
               <p style={{ margin: "2px 0", fontSize: "18px", fontWeight: "bold", color: "#22c55e" }}>

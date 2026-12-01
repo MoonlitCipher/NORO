@@ -67,9 +67,12 @@ html.lp-lock #root{
 
 /* ---------- nav ---------- */
 .lp-nav{
-  position:absolute;top:0;left:0;right:0;height:calc(67 * var(--u));
+  position:absolute;top:0;left:0;right:0;height:calc(67 * var(--u) + env(safe-area-inset-top, 0px));
   display:flex;align-items:center;
-  padding-left:calc(24.5 * var(--u));padding-right:calc(50.7 * var(--u));z-index:3;
+  padding-top:env(safe-area-inset-top, 0px);
+  padding-left:max(calc(24.5 * var(--u)), env(safe-area-inset-left, 0px));
+  padding-right:max(calc(50.7 * var(--u)), env(safe-area-inset-right, 0px));
+  z-index:3;
 }
 .lp-logo{
   font-weight:800;font-size:calc(26 * var(--u));letter-spacing:calc(0.45 * var(--u));
@@ -130,9 +133,10 @@ html.lp-lock #root{
     );
   }
   .lp-nav{
-    height:104px;align-items:flex-start;padding-top:8px;
-    padding-left:max(24px, calc(28 * var(--u)));
-    padding-right:max(24px, calc(28 * var(--u)));
+    height:calc(104px + env(safe-area-inset-top, 0px));align-items:flex-start;
+    padding-top:max(8px, env(safe-area-inset-top, 0px));
+    padding-left:max(24px, calc(28 * var(--u)), env(safe-area-inset-left, 0px));
+    padding-right:max(24px, calc(28 * var(--u)), env(safe-area-inset-right, 0px));
   }
   .lp-logo{transform:none}
   .lp-inner{max-width:calc(100vw - 48px)}
@@ -174,6 +178,11 @@ html.lp-lock #root{
 @media (max-width:353px){
   .lp-ctas{flex-direction:column;align-items:center}
   .lp-btn-lg{width:min(100%,272px)}
+}
+
+/* short laptop/tablet screens (e.g. 1280x720, 1366x680) */
+@media (min-width:553px) and (max-height:680px){
+  .lp{--u:min(calc(100vw / 1280), calc(100dvh / 840))}
 }
 
 /* short landscape phones */

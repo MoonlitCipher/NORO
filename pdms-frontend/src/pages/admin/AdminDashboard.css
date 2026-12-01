@@ -1,11 +1,12 @@
 .admin-dashboard {
   background: #fff;
+  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
 }
 
 .admin-dashboard__header {
   min-height: 126px;
   justify-content: space-between;
-  padding: 24px clamp(20px, 4vw, 42px);
+  padding: calc(20px + env(safe-area-inset-top, 0px)) clamp(16px, 4vw, 42px) 22px;
   background: var(--noro-yellow);
   color: #171717;
 }
@@ -361,7 +362,7 @@
 
   .admin-dashboard__main {
     gap: 14px;
-    padding: 16px 12px 28px;
+    padding: 16px 12px 76px;
   }
 
   .admin-dashboard__metrics {

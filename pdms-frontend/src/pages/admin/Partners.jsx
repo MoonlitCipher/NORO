@@ -73,7 +73,7 @@ function Partners() {
           <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
             {partners.map((p) => (
               <div key={p.id} className="form-card" style={{ padding: "16px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "8px", marginBottom: "8px" }}>
                   <div>
                     <strong style={{ fontSize: "16px" }}>{p.user?.name}</strong>
                     <br />

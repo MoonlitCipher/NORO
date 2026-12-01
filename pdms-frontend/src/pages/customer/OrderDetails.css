@@ -2,7 +2,7 @@
   width: 100%;
   max-width: 900px;
   margin: 0 auto;
-  padding: 24px 20px 50px;
+  padding: 24px 20px 88px;
 }
 
 /* STATUS */
@@ -545,7 +545,11 @@
 @media (max-width: 767px) {
 
   .order-details-page {
-    padding: 16px 14px 35px;
+    padding: 16px 14px 80px;
+  }
+
+  .details-grid {
+    gap: 10px;
   }
 
   .details-status-card {
@@ -605,6 +609,12 @@
 
 }
 
+
+@media (max-width: 359px) {
+  .details-grid {
+    grid-template-columns: 1fr;
+  }
+}
 
 /* DESKTOP */
 

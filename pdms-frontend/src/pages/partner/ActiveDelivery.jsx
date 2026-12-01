@@ -87,7 +87,7 @@ function ActiveDelivery() {
 
   if (loading) {
     return (
-      <div className="app" style={{ textAlign: "center", padding: "60px" }}>
+      <div className="app" style={{ textAlign: "center", padding: "48px 20px" }}>
         <Loader2 className="animate-spin" size={32} style={{ margin: "0 auto 10px" }} />
         <p>Loading active delivery...</p>
       </div>

@@ -89,7 +89,7 @@ function Pricing() {
               const isEditing = editingId === rule.id;
               return (
                 <div key={rule.id} className="form-card" style={{ padding: "16px" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px", marginBottom: "8px" }}>
                     <strong style={{ fontSize: "16px" }}>{rule.name}</strong>
                     <span style={{ fontSize: "12px", background: "#e5e7eb", padding: "2px 8px", borderRadius: "4px" }}>
                       {rule.vehicleType} • {rule.deliverySpeed}
