@@ -6,6 +6,7 @@ import {
   Role,
   TicketPriority,
   TicketStatus,
+  UserStatus,
 } from '@prisma/client';
 
 const TICKET_INCLUDE = {
@@ -46,7 +47,7 @@ export class SupportService {
       }
     }
 
-    return this.prisma.supportTicket.create({
+    const ticket = await this.prisma.supportTicket.create({
       data: {
         userId,
         orderId: resolvedOrderId,
@@ -56,6 +57,46 @@ export class SupportService {
       },
       include: TICKET_INCLUDE,
     });
+
+    // Notify all active Admin & Operations staff immediately when a new ticket arrives
+    try {
+      const admins = await this.prisma.user.findMany({
+        where: {
+          role: { in: [Role.ADMIN, Role.OPERATIONS] },
+          status: UserStatus.ACTIVE,
+        },
+        select: { id: true },
+      });
+
+      if (admins.length > 0) {
+        const senderName = ticket.user?.name || 'User';
+        const senderRole = ticket.user?.role || 'CUSTOMER';
+        const orderSuffix = ticket.order?.trackingNumber ? ` (${ticket.order.trackingNumber})` : '';
+
+        await this.prisma.notification.createMany({
+          data: admins.map((admin) => ({
+            userId: admin.id,
+            title: `New Ticket: ${ticket.subject}`,
+            message: `${senderName} (${senderRole}) raised a ticket${orderSuffix}: ${ticket.message}`,
+            type: NotificationType.SYSTEM,
+            metadata: {
+              kind: 'TICKET_ARRIVED',
+              ticketId: ticket.id,
+              subject: ticket.subject,
+              status: ticket.status,
+              priority: ticket.priority,
+              trackingNumber: ticket.order?.trackingNumber || null,
+              senderName,
+              senderRole,
+            },
+          })),
+        });
+      }
+    } catch {
+      // Admin notification creation should not block ticket submission.
+    }
+
+    return ticket;
   }
 
   async getTickets(
@@ -102,15 +143,24 @@ export class SupportService {
     });
 
     try {
+      const statusVerb =
+        nextStatus === TicketStatus.RESOLVED || nextStatus === TicketStatus.CLOSED
+          ? 'Solved'
+          : 'Updated';
+
       await this.prisma.notification.create({
         data: {
           userId: ticket.userId,
-          title: `Support Ticket ${nextStatus.replace(/_/g, ' ')}`,
+          title: `Ticket ${statusVerb}: ${ticket.subject}`,
           message: dto.response,
           type: NotificationType.SYSTEM,
           metadata: {
+            kind: 'TICKET_RESOLVED',
             ticketId: updated.id,
+            subject: ticket.subject,
+            response: dto.response,
             status: nextStatus,
+            respondedAt: updated.respondedAt,
             trackingNumber: ticket.order?.trackingNumber || null,
           },
         },

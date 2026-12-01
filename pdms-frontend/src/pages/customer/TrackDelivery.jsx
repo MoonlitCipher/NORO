@@ -228,21 +228,20 @@ function TrackDelivery() {
                 evKey === "DELIVERED" || /delivered/i.test(evTitle)
                   ? "DELIVERED"
                   : evKey === "CANCELLED" || /canceled|cancelled/i.test(evTitle)
-                  ? "CANCELLED"
-                  : evKey === "PLACED" || /placed|booked/i.test(evTitle)
-                  ? "PLACED"
-                  : evKey === "IN_TRANSIT" ||
-                    evKey === "OUT_FOR_DELIVERY" ||
-                    evKey === "PICKED_UP" ||
-                    /transit|picked up|out for delivery/i.test(evTitle)
-                  ? "IN_TRANSIT"
-                  : null;
+                    ? "CANCELLED"
+                    : evKey === "PLACED" || /placed|booked/i.test(evTitle)
+                      ? "PLACED"
+                      : evKey === "IN_TRANSIT" ||
+                        evKey === "OUT_FOR_DELIVERY" ||
+                        evKey === "PICKED_UP" ||
+                        /transit|picked up|out for delivery/i.test(evTitle)
+                        ? "IN_TRANSIT"
+                        : null;
               return (
                 <div
                   key={ev.id || idx}
-                  className={`timeline-item completed ${
-                    stampStatus ? "timeline-delivered-row" : ""
-                  }`}
+                  className={`timeline-item completed ${stampStatus ? "timeline-delivered-row" : ""
+                    }`}
                 >
                   <div className="timeline-icon">
                     <Check size={16} />

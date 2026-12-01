@@ -150,7 +150,7 @@ export class PartnersService {
     });
   }
 
-  async getActiveOrder(userId: string) {
+  async getActiveOrders(userId: string) {
     const partner = await this.prisma.partnerProfile.findUnique({
       where: { userId },
     });
@@ -167,17 +167,23 @@ export class PartnersService {
       OrderStatus.OUT_FOR_DELIVERY,
     ];
 
-    return this.prisma.order.findFirst({
+    return this.prisma.order.findMany({
       where: {
         partnerId: partner.id,
         status: { in: activeStatuses },
       },
+      orderBy: { createdAt: 'desc' },
       include: {
         customer: { select: { name: true, phone: true } },
         events: { orderBy: { createdAt: 'asc' } },
         payments: true,
       },
     });
+  }
+
+  async getActiveOrder(userId: string) {
+    const list = await this.getActiveOrders(userId);
+    return list[0] || null;
   }
 
   async pickupOrder(orderId: string, userId: string) {

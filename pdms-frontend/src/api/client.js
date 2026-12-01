@@ -224,6 +224,7 @@ export const partnerApi = {
   updateLocation: (lat, lng) => api.patch('/partners/location', { latitude: lat, longitude: lng }),
   getAvailableJobs: () => api.get('/partners/orders/available'),
   getActiveJob: () => api.get('/partners/orders/active'),
+  getActiveJobs: () => api.get('/partners/orders/active-list'),
   pickupOrder: (orderId) => api.post(`/partners/orders/${orderId}/pickup`, {}),
   inTransitOrder: (orderId) => api.post(`/partners/orders/${orderId}/in-transit`, {}),
   completeDelivery: (orderId, data) => api.post(`/partners/orders/${orderId}/deliver`, data),

@@ -6,18 +6,29 @@ import {
   ChevronRight,
   Loader2,
   CheckCheck,
+  MessageSquare,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { notificationsApi } from "../../api/client";
 import OrderStatusStamp from "../../components/OrderStatusStamp";
 import AnimatedBellIcon from "../../components/AnimatedBellIcon";
 import NoroHomeLogo from "../../components/NoroHomeLogo";
+import NoroActionModal from "../../components/NoroActionModal";
 import { PageHelpButton } from "../../components/FloatingHelpWidget";
+
+function isTicketNotification(notif) {
+  return (
+    notif?.metadata?.kind === "TICKET_RESOLVED" ||
+    Boolean(notif?.metadata?.ticketId) ||
+    notif?.type === "SYSTEM"
+  );
+}
 
 function Notifications() {
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [ticketModal, setTicketModal] = useState(null);
 
   useEffect(() => {
     async function loadNotifs() {
@@ -55,6 +66,16 @@ function Notifications() {
       }
     }
 
+    if (isTicketNotification(notif)) {
+      setTicketModal({
+        title: notif.metadata?.subject || notif.title,
+        status: notif.metadata?.status || "RESOLVED",
+        trackingNumber: notif.metadata?.trackingNumber,
+        solution: notif.metadata?.response || notif.message,
+      });
+      return;
+    }
+
     if (notif.metadata?.trackingNumber) {
       navigate(`/customer/track?id=${notif.metadata.trackingNumber}`);
     } else {
@@ -76,14 +97,14 @@ function Notifications() {
 
         <div>
           <h1>Notifications</h1>
-          <p>Your latest delivery updates</p>
+          <p>Delivery &amp; support ticket updates</p>
         </div>
         <NoroHomeLogo className="page-header-logo" />
       </header>
 
       <main className="notifications-page">
         {/* TOP SUMMARY */}
-        <div className="notification-summary">
+        <div className="notification-summary noro-anim-card" style={{ animationDelay: "0ms" }}>
           <div className="notification-summary-icon">
             <AnimatedBellIcon size={30} />
           </div>
@@ -111,56 +132,62 @@ function Notifications() {
           <section className="notification-group">
             <h2>Recent Updates</h2>
 
-            {notifications.map((notif) => (
-              <div
-                key={notif.id}
-                className={`notification-item ${!notif.isRead ? "unread" : ""}`}
-                onClick={() => handleItemClick(notif)}
-                style={{ cursor: "pointer" }}
-              >
+            {notifications.map((notif, idx) => {
+              const ticketUpdate = isTicketNotification(notif);
+              return (
                 <div
-                  className={`notification-item-icon ${
-                    notif.type === "PAYMENT" ? "payment" : "delivery"
-                  }`}
+                  key={notif.id}
+                  className={`notification-item noro-anim-card ${!notif.isRead ? "unread" : ""}`}
+                  onClick={() => handleItemClick(notif)}
+                  style={{ cursor: "pointer", animationDelay: `${Math.min(idx * 50, 320)}ms` }}
                 >
-                  {notif.type === "PAYMENT" ? (
-                    <CreditCard size={21} />
-                  ) : (
-                    <Truck size={21} />
-                  )}
-                </div>
-
-                <div className="notification-item-content">
-                  <div className="notification-item-title">
-                    <strong>{notif.title}</strong>
-                    {!notif.isRead && <span className="new-dot"></span>}
+                  <div
+                    className={`notification-item-icon ${
+                      ticketUpdate ? "delivery" : notif.type === "PAYMENT" ? "payment" : "delivery"
+                    }`}
+                    style={ticketUpdate ? { background: "#dcfce7", color: "#15803d" } : undefined}
+                  >
+                    {ticketUpdate ? (
+                      <MessageSquare size={20} />
+                    ) : notif.type === "PAYMENT" ? (
+                      <CreditCard size={21} />
+                    ) : (
+                      <Truck size={21} />
+                    )}
                   </div>
 
-                  <p>{notif.message}</p>
+                  <div className="notification-item-content">
+                    <div className="notification-item-title">
+                      <strong>{notif.title}</strong>
+                      {!notif.isRead && <span className="new-dot"></span>}
+                    </div>
 
-                  <small>
-                    {new Date(notif.createdAt).toLocaleDateString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      day: "numeric",
-                      month: "short",
-                    })}
-                  </small>
+                    <p>{ticketUpdate ? `Solution: ${notif.message}` : notif.message}</p>
+
+                    <small>
+                      {new Date(notif.createdAt).toLocaleDateString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        day: "numeric",
+                        month: "short",
+                      })}
+                    </small>
+                  </div>
+
+                  {/delivered/i.test(notif.title || "") ? (
+                    <OrderStatusStamp status="DELIVERED" size={42} bgFill="#ffffff" label="Delivered" />
+                  ) : /canceled|cancelled/i.test(notif.title || "") ? (
+                    <OrderStatusStamp status="CANCELLED" size={42} bgFill="#ffffff" label="Cancelled" />
+                  ) : /transit|picked up|out for delivery|dispatched/i.test(notif.title || "") ? (
+                    <OrderStatusStamp status="IN_TRANSIT" size={42} bgFill="#ffffff" label="In Transit" />
+                  ) : /placed|booked|confirmed/i.test(notif.title || "") ? (
+                    <OrderStatusStamp status="PLACED" size={42} bgFill="#ffffff" label="Order Placed" />
+                  ) : null}
+
+                  <ChevronRight size={18} />
                 </div>
-
-                {/delivered/i.test(notif.title || "") ? (
-                  <OrderStatusStamp status="DELIVERED" size={42} bgFill="#ffffff" label="Delivered" />
-                ) : /canceled|cancelled/i.test(notif.title || "") ? (
-                  <OrderStatusStamp status="CANCELLED" size={42} bgFill="#ffffff" label="Cancelled" />
-                ) : /transit|picked up|out for delivery|dispatched/i.test(notif.title || "") ? (
-                  <OrderStatusStamp status="IN_TRANSIT" size={42} bgFill="#ffffff" label="In Transit" />
-                ) : /placed|booked|confirmed/i.test(notif.title || "") ? (
-                  <OrderStatusStamp status="PLACED" size={42} bgFill="#ffffff" label="Order Placed" />
-                ) : null}
-
-                <ChevronRight size={18} />
-              </div>
-            ))}
+              );
+            })}
           </section>
         ) : (
           <div style={{
@@ -179,6 +206,20 @@ function Notifications() {
         )}
       </main>
       <PageHelpButton />
+
+      <NoroActionModal
+        isOpen={Boolean(ticketModal)}
+        mode="result"
+        scene="supportSent"
+        pillVariant="success"
+        pillText={`${ticketModal?.status || "RESOLVED"}${ticketModal?.trackingNumber ? ` · ${ticketModal.trackingNumber}` : ""}`}
+        title={ticketModal?.title || "Support Ticket Resolution"}
+        description={`Operations Solution: ${ticketModal?.solution || ""}`}
+        confirmLabel="Done"
+        confirmVariant="green"
+        onConfirm={() => setTicketModal(null)}
+        onClose={() => setTicketModal(null)}
+      />
     </div>
   );
 }

@@ -36,7 +36,8 @@ import {
 } from "lucide-react";
 import { calculateDeliveryFare, useCustomer } from "../../customer/CustomerContext";
 import { useAuth } from "../../context/AuthContext";
-import { submitSupportTicket } from "../../utils/supportTickets";
+import { api, supportApi } from "../../api/client";
+import { isTicketOwnedByUser, readDemoTickets, submitSupportTicket } from "../../utils/supportTickets";
 import {
   AddressRoute,
   BookingProgress,
@@ -2259,6 +2260,35 @@ export function SupportPage() {
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
+  const [myTickets, setMyTickets] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadMyTickets() {
+      if (!user) {
+        if (active) setMyTickets([]);
+        return;
+      }
+      const localOwn = readDemoTickets().filter((t) => isTicketOwnedByUser(t, user));
+      if (!api.getToken()) {
+        if (active) setMyTickets(localOwn);
+        return;
+      }
+      try {
+        const remote = await supportApi.getTickets();
+        const remoteOwn = (Array.isArray(remote) ? remote : []).filter((t) =>
+          isTicketOwnedByUser(t, user),
+        );
+        if (active) setMyTickets([...remoteOwn, ...localOwn]);
+      } catch {
+        if (active) setMyTickets(localOwn);
+      }
+    }
+    loadMyTickets();
+    return () => {
+      active = false;
+    };
+  }, [user, sent]);
 
   const handleIssueTypeChange = (e) => {
     const val = e.target.value;
@@ -2402,6 +2432,57 @@ export function SupportPage() {
               <ArrowRight size={18} />
             </button>
           </form>
+        )}
+
+        <SectionTitle title="My support tickets & solutions" />
+        {myTickets.length > 0 ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "18px" }}>
+            {myTickets.map((t) => (
+              <div
+                key={t.id}
+                className="form-card noro-anim-card"
+                style={{ padding: "14px", marginBottom: 0 }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+                  <strong style={{ fontSize: "14px", color: "#171717" }}>{t.subject}</strong>
+                  <span
+                    style={{
+                      fontSize: "10.5px",
+                      fontWeight: "800",
+                      padding: "2px 8px",
+                      borderRadius: "999px",
+                      background: t.status === "RESOLVED" || t.status === "CLOSED" ? "#dcfce7" : t.status === "IN_PROGRESS" ? "#dbeafe" : "#fee2e2",
+                      color: t.status === "RESOLVED" || t.status === "CLOSED" ? "#166534" : t.status === "IN_PROGRESS" ? "#1d4ed8" : "#b91c1c",
+                    }}
+                  >
+                    {(t.status || "OPEN").replace(/_/g, " ")}
+                  </span>
+                </div>
+                <p style={{ margin: "2px 0 6px", fontSize: "12.5px", color: "#555" }}>{t.message}</p>
+                {t.response ? (
+                  <div
+                    style={{
+                      background: "#f0fdf4",
+                      border: "1px solid #bbf7d0",
+                      borderRadius: "10px",
+                      padding: "9px 11px",
+                      fontSize: "12.5px",
+                      color: "#14532d",
+                    }}
+                  >
+                    <strong style={{ display: "block", marginBottom: "2px" }}>Operations Solution:</strong>
+                    <span>{t.response}</span>
+                  </div>
+                ) : (
+                  <small style={{ color: "#78716c" }}>Awaiting review by NORO Operations desk</small>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p style={{ color: "#6b7280", fontSize: "13px", marginBottom: "18px" }}>
+            No tickets raised yet. Submitted tickets and solutions appear here.
+          </p>
         )}
 
         <SectionTitle title="Quick help" />

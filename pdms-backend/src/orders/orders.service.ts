@@ -393,10 +393,10 @@ export class OrdersService {
     // Valid state transitions
     const validTransitions: Record<OrderStatus, OrderStatus[]> = {
       [OrderStatus.PLACED]: [OrderStatus.ASSIGNED, OrderStatus.CANCELLED],
-      [OrderStatus.ASSIGNED]: [OrderStatus.PICKUP_IN_PROGRESS, OrderStatus.CANCELLED],
+      [OrderStatus.ASSIGNED]: [OrderStatus.PICKUP_IN_PROGRESS, OrderStatus.PICKED_UP, OrderStatus.CANCELLED],
       [OrderStatus.PICKUP_IN_PROGRESS]: [OrderStatus.PICKED_UP, OrderStatus.CANCELLED],
       [OrderStatus.PICKED_UP]: [OrderStatus.IN_TRANSIT],
-      [OrderStatus.IN_TRANSIT]: [OrderStatus.OUT_FOR_DELIVERY],
+      [OrderStatus.IN_TRANSIT]: [OrderStatus.OUT_FOR_DELIVERY, OrderStatus.DELIVERED],
       [OrderStatus.OUT_FOR_DELIVERY]: [OrderStatus.DELIVERED],
       [OrderStatus.DELIVERED]: [],
       [OrderStatus.CANCELLED]: [],

@@ -22,6 +22,28 @@ export function saveDemoTickets(list) {
 }
 
 /**
+ * Verify that a ticket record belongs strictly to the user who raised it,
+ * preventing solved ticket notes or demo entries from surfacing to other users.
+ */
+export function isTicketOwnedByUser(ticket, user) {
+  if (!ticket || !user) return false;
+  const ownerId = ticket.userId || ticket.user?.id;
+  if (user.id && ownerId) {
+    return ownerId === user.id;
+  }
+  const ownerPhone = ticket.user?.phone;
+  const ownerRole = ticket.user?.role;
+  if (user.phone && ownerPhone) {
+    return ownerPhone === user.phone && (!user.role || !ownerRole || ownerRole === user.role);
+  }
+  const ownerEmail = ticket.user?.email;
+  if (user.email && ownerEmail) {
+    return ownerEmail.toLowerCase() === user.email.toLowerCase();
+  }
+  return false;
+}
+
+/**
  * Submit a customer or partner support ticket via the backend API when authenticated,
  * falling back to local demo storage when unauthenticated or offline so Admin/Operations
  * still receives every submitted ticket.
@@ -56,6 +78,7 @@ export async function submitSupportTicket({
   const demoTicket = {
     id: `local-${Date.now()}`,
     code: shortCode,
+    userId: user?.id || null,
     subject: cleanSubject,
     message: cleanMessage,
     priority,
@@ -63,8 +86,10 @@ export async function submitSupportTicket({
     createdAt: new Date().toISOString(),
     isLocalDemo: true,
     user: {
+      id: user?.id || null,
       name: user?.name || "NORO User",
       phone: user?.phone || "",
+      email: user?.email || "",
       role: user?.role || "CUSTOMER",
     },
     order: trackingNumber || orderId ? { trackingNumber: trackingNumber || orderId } : null,
@@ -73,4 +98,3 @@ export async function submitSupportTicket({
   saveDemoTickets([demoTicket, ...readDemoTickets()]);
   return { ticket: demoTicket, isLocalDemo: true };
 }
-

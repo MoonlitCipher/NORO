@@ -1,57 +1,75 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Truck,
-  Power,
-  Package,
-  Clock3,
-  ChevronRight,
-  ShieldCheck,
   AlertCircle,
+  CheckCircle2,
+  ChevronRight,
+  Clock3,
+  MessageSquare,
+  Package,
+  Power,
+  ShieldCheck,
+  Truck,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { partnerApi, earningsApi } from "../../api/client";
+import { earningsApi, notificationsApi, partnerApi, supportApi } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
-import OrderStatusStamp from "../../components/OrderStatusStamp";
+import AnimatedBellIcon from "../../components/AnimatedBellIcon";
 import LiveTrackTruckIcon from "../../components/LiveTrackTruckIcon";
+import NoroActionModal from "../../components/NoroActionModal";
 import NoroHomeLogo from "../../components/NoroHomeLogo";
+import OrderStatusStamp from "../../components/OrderStatusStamp";
 import { PageHelpButton } from "../../components/FloatingHelpWidget";
+import { formatDuration } from "../../utils/formatDuration";
+import { isTicketOwnedByUser, readDemoTickets } from "../../utils/supportTickets";
 
 function PartnerHome() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
   const [profile, setProfile] = useState(null);
-  const [activeJob, setActiveJob] = useState(null);
+  const [activeJobs, setActiveJobs] = useState([]);
   const [availableCount, setAvailableCount] = useState(0);
   const [earnings, setEarnings] = useState(null);
   const [isOnline, setIsOnline] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [statusError, setStatusError] = useState("");
+  const [notifications, setNotifications] = useState([]);
+  const [tickets, setTickets] = useState([]);
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const [selectedNotice, setSelectedNotice] = useState(null);
+
+  const loadData = useCallback(async () => {
+    try {
+      const [prof, activeList, available, earn, notifs, remoteTickets] = await Promise.all([
+        partnerApi.getProfile().catch(() => null),
+        partnerApi.getActiveJobs().catch(() => []),
+        partnerApi.getAvailableJobs().catch(() => []),
+        earningsApi.getMyEarnings().catch(() => null),
+        notificationsApi.getAll().catch(() => []),
+        supportApi.getTickets().catch(() => []),
+      ]);
+
+      if (prof) {
+        setProfile(prof);
+        setIsOnline(prof.isAvailable);
+      }
+      setActiveJobs(Array.isArray(activeList) ? activeList : activeList ? [activeList] : []);
+      setAvailableCount(available?.length || 0);
+      setEarnings(earn);
+      setNotifications(Array.isArray(notifs) ? notifs : []);
+      const localOwn = readDemoTickets().filter((t) => isTicketOwnedByUser(t, user));
+      const partnerTickets = (Array.isArray(remoteTickets) ? remoteTickets : []).filter((t) =>
+        isTicketOwnedByUser(t, user),
+      );
+      setTickets([...partnerTickets, ...localOwn]);
+    } catch (e) {
+      console.warn("Failed to load partner dashboard data", e);
+    }
+  }, [user]);
 
   useEffect(() => {
-    async function loadData() {
-      try {
-        const [prof, active, available, earn] = await Promise.all([
-          partnerApi.getProfile().catch(() => null),
-          partnerApi.getActiveJob().catch(() => null),
-          partnerApi.getAvailableJobs().catch(() => []),
-          earningsApi.getMyEarnings().catch(() => null),
-        ]);
-
-        if (prof) {
-          setProfile(prof);
-          setIsOnline(prof.isAvailable);
-        }
-        setActiveJob(active);
-        setAvailableCount(available?.length || 0);
-        setEarnings(earn);
-      } catch (e) {
-        console.warn("Failed to load partner dashboard data", e);
-      }
-    }
-
     loadData();
-  }, []);
+  }, [loadData]);
 
   const handleToggleOnline = async () => {
     setToggling(true);
@@ -67,6 +85,35 @@ function PartnerHome() {
     }
   };
 
+  const unreadNotifs = useMemo(
+    () => notifications.filter((n) => !n.isRead),
+    [notifications],
+  );
+  const resolvedTickets = useMemo(
+    () => tickets.filter((t) => Boolean(t.response)),
+    [tickets],
+  );
+
+  const openNotificationDetail = async (notif) => {
+    setSelectedNotice({
+      title: notif.title,
+      pillText: notif.metadata?.status || "Update",
+      trackingNumber: notif.metadata?.trackingNumber,
+      body: notif.metadata?.response || notif.message,
+      timestamp: notif.createdAt,
+    });
+    if (!notif.isRead && notif.id) {
+      try {
+        await notificationsApi.markRead(notif.id);
+        setNotifications((prev) =>
+          prev.map((item) => (item.id === notif.id ? { ...item, isRead: true } : item)),
+        );
+      } catch {
+        // ignore read error cleanly
+      }
+    }
+  };
+
   const partnerName = profile?.user?.name || user?.name || "Raj Kumar";
   const primaryVehicle = profile?.vehicles?.[0];
 
@@ -74,12 +121,55 @@ function PartnerHome() {
     <div className="app">
       {/* HEADER */}
       <header className="page-header" style={{ justifyContent: "space-between" }}>
-        <div>
+        <div style={{ minWidth: 0 }}>
           <h1>Partner Dashboard</h1>
           <p>Welcome, {partnerName}</p>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexShrink: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexShrink: 0 }}>
+          <button
+            type="button"
+            onClick={() => setInboxOpen((prev) => !prev)}
+            aria-label="Partner notifications and ticket solutions"
+            title="Updates & Support Solutions"
+            style={{
+              position: "relative",
+              background: "#fff",
+              border: "1px solid rgba(23,23,23,0.12)",
+              borderRadius: "999px",
+              width: "36px",
+              height: "36px",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+            }}
+          >
+            <AnimatedBellIcon size={21} />
+            {unreadNotifs.length > 0 && (
+              <span
+                style={{
+                  position: "absolute",
+                  top: "-4px",
+                  right: "-4px",
+                  minWidth: "18px",
+                  height: "18px",
+                  borderRadius: "999px",
+                  background: "#D4030B",
+                  color: "#fff",
+                  fontSize: "10.5px",
+                  fontWeight: "800",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: "0 4px",
+                }}
+              >
+                {unreadNotifs.length}
+              </span>
+            )}
+          </button>
+
           <button
             type="button"
             className="noro-partner-status-pill"
@@ -103,6 +193,93 @@ function PartnerHome() {
             <AlertCircle size={17} />
             <span>{statusError}</span>
           </div>
+        )}
+
+        {/* INBOX / SOLVED TICKET UPDATES DRAWER */}
+        {(inboxOpen || unreadNotifs.length > 0) && (notifications.length > 0 || resolvedTickets.length > 0) && (
+          <section
+            className="form-card noro-anim-card"
+            style={{
+              marginBottom: "16px",
+              padding: "14px",
+              borderLeft: "4px solid #FDE10F",
+              animationDelay: "0ms",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px", gap: "8px" }}>
+              <strong style={{ fontSize: "13.5px", display: "inline-flex", alignItems: "center", gap: "6px", color: "#171717" }}>
+                <MessageSquare size={15} color="#D4030B" />
+                Notifications &amp; Ticket Updates ({unreadNotifs.length} new)
+              </strong>
+              {unreadNotifs.length > 0 && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await notificationsApi.markAllRead().catch(() => {});
+                    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+                  }}
+                  style={{
+                    background: "#faf8f3",
+                    border: "1px solid #e7e1d4",
+                    borderRadius: "8px",
+                    padding: "4px 9px",
+                    fontSize: "11px",
+                    fontWeight: "700",
+                    cursor: "pointer",
+                  }}
+                >
+                  Mark all read
+                </button>
+              )}
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+              {notifications.slice(0, inboxOpen ? 8 : 2).map((n) => (
+                <button
+                  key={n.id}
+                  type="button"
+                  onClick={() => openNotificationDetail(n)}
+                  style={{
+                    width: "100%",
+                    textAlign: "left",
+                    padding: "9px 11px",
+                    borderRadius: "10px",
+                    border: !n.isRead ? "1px solid #fde047" : "1px solid #ece7dc",
+                    background: !n.isRead ? "#fffbeb" : "#faf9f5",
+                    cursor: "pointer",
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                    <strong style={{ fontSize: "12.5px", color: "#171717" }}>{n.title}</strong>
+                    {!n.isRead && (
+                      <span style={{ fontSize: "10px", fontWeight: "800", color: "#b91c1c" }}>NEW</span>
+                    )}
+                  </div>
+                  <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#555" }}>{n.message}</p>
+                </button>
+              ))}
+
+              {resolvedTickets.slice(0, 2).map((t) => (
+                <div
+                  key={`res-${t.id}`}
+                  style={{
+                    padding: "9px 11px",
+                    borderRadius: "10px",
+                    background: "#f0fdf4",
+                    border: "1px solid #bbf7d0",
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px" }}>
+                    <strong style={{ fontSize: "12px", color: "#166534", display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                      <CheckCircle2 size={13} /> Ticket Solved: {t.subject}
+                    </strong>
+                    <span style={{ fontSize: "10px", fontWeight: "800", color: "#166534" }}>{t.status}</span>
+                  </div>
+                  <p style={{ margin: "3px 0 0", fontSize: "12px", color: "#14532d" }}>{t.response}</p>
+                </div>
+              ))}
+            </div>
+          </section>
         )}
 
         {/* FLEET STATUS STRIP */}
@@ -180,43 +357,64 @@ function PartnerHome() {
           </div>
         )}
 
-        {/* ACTIVE DELIVERY BANNER */}
-        {activeJob ? (
-          <section
-            className="form-card noro-anim-card"
-            style={{
-              borderLeft: "5px solid #D4030B",
-              cursor: "pointer",
-              animationDelay: "120ms",
-            }}
-            onClick={() => navigate("/partner/active")}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
-              <span style={{ fontSize: "12px", fontWeight: "bold", color: "#D4030B", textTransform: "uppercase", display: "inline-flex", alignItems: "center", gap: "7px" }}>
+        {/* ALL ACCEPTED / ACTIVE DELIVERY TASKS */}
+        {activeJobs.length > 0 ? (
+          <section style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "16px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: "12px", fontWeight: "800", color: "#D4030B", textTransform: "uppercase", display: "inline-flex", alignItems: "center", gap: "7px" }}>
                 <span className="noro-live-beacon" aria-hidden="true" />
-                Active Delivery Task
+                Accepted &amp; Active Tasks ({activeJobs.length})
               </span>
-              <OrderStatusStamp status={activeJob.status} size={52} bgFill="#ffffff" />
+              <button
+                type="button"
+                onClick={() => navigate("/partner/active")}
+                style={{ background: "none", border: "none", color: "#D4030B", fontWeight: "700", fontSize: "12.5px", cursor: "pointer" }}
+              >
+                Manage All →
+              </button>
             </div>
 
-            <h2 style={{ fontSize: "17px", margin: "4px 0" }}>{activeJob.trackingNumber}</h2>
-            <p style={{ color: "#555", fontSize: "14px", margin: "6px 0", lineHeight: 1.5 }}>
-              <b>Pickup:</b> {activeJob.pickupAddress.split(",")[0]} <br />
-              <b>Drop:</b> {activeJob.dropAddress.split(",")[0]}
-            </p>
+            {activeJobs.map((job, idx) => (
+              <section
+                key={job.id}
+                className="form-card noro-anim-card"
+                style={{
+                  borderLeft: "5px solid #D4030B",
+                  cursor: "pointer",
+                  marginBottom: 0,
+                  animationDelay: `${Math.min(120 + idx * 50, 320)}ms`,
+                }}
+                onClick={() => navigate(`/partner/active?id=${job.trackingNumber}`)}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
+                  <div>
+                    <h2 style={{ fontSize: "17px", margin: "0 0 2px" }}>{job.trackingNumber}</h2>
+                    <small style={{ color: "#78716c", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                      <Clock3 size={12} /> Est. {formatDuration(job.estimatedDurationMins)}
+                    </small>
+                  </div>
+                  <OrderStatusStamp status={job.status} size={52} bgFill="#ffffff" />
+                </div>
 
-            <button
-              type="button"
-              className="continue-btn"
-              style={{ marginTop: "12px", padding: "10px" }}
-              onClick={(e) => {
-                e.stopPropagation();
-                navigate("/partner/active");
-              }}
-            >
-              Open Active Task
-              <ChevronRight size={18} />
-            </button>
+                <p style={{ color: "#555", fontSize: "13.5px", margin: "6px 0", lineHeight: 1.5 }}>
+                  <b>Pickup:</b> {job.pickupAddress.split(",")[0]} <br />
+                  <b>Drop:</b> {job.dropAddress.split(",")[0]}
+                </p>
+
+                <button
+                  type="button"
+                  className="continue-btn"
+                  style={{ marginTop: "10px", padding: "10px" }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/partner/active?id=${job.trackingNumber}`);
+                  }}
+                >
+                  Open {job.trackingNumber}
+                  <ChevronRight size={18} />
+                </button>
+              </section>
+            ))}
           </section>
         ) : (
           <section className="form-card noro-anim-card" style={{ textAlign: "center", padding: "22px", animationDelay: "120ms" }}>
@@ -283,6 +481,20 @@ function PartnerHome() {
         </div>
       </main>
       <PageHelpButton />
+
+      <NoroActionModal
+        isOpen={Boolean(selectedNotice)}
+        mode="result"
+        scene="supportSent"
+        pillVariant="success"
+        pillText={selectedNotice?.trackingNumber || selectedNotice?.pillText}
+        title={selectedNotice?.title || "NORO Update"}
+        description={selectedNotice?.body || ""}
+        confirmLabel="Done"
+        confirmVariant="green"
+        onConfirm={() => setSelectedNotice(null)}
+        onClose={() => setSelectedNotice(null)}
+      />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
   CreditCard,
@@ -10,13 +10,15 @@ import {
   Users,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { adminApi } from "../../api/client";
+import { adminApi, notificationsApi, supportApi } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import OrderStatusStamp from "../../components/OrderStatusStamp";
 import FoldedMapLocationIcon from "../../components/FoldedMapLocationIcon";
 import LiveTrackTruckIcon from "../../components/LiveTrackTruckIcon";
+import AnimatedBellIcon from "../../components/AnimatedBellIcon";
 import NoroHomeLogo from "../../components/NoroHomeLogo";
 import { PageHelpButton } from "../../components/FloatingHelpWidget";
+import { readDemoTickets } from "../../utils/supportTickets";
 import "./AdminDashboard.css";
 
 function LiveFleetMapGlyph({ size = 19 }) {
@@ -81,6 +83,9 @@ function AdminDashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [data, setData] = useState(null);
+  const [tickets, setTickets] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [alertsOpen, setAlertsOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -88,7 +93,15 @@ function AdminDashboard() {
     setLoading(true);
     setError("");
     try {
-      setData(await adminApi.getDashboard());
+      const [dash, remoteTickets, remoteNotifs] = await Promise.all([
+        adminApi.getDashboard(),
+        supportApi.getTickets().catch(() => []),
+        notificationsApi.getAll().catch(() => []),
+      ]);
+      setData(dash);
+      const localTickets = readDemoTickets();
+      setTickets([...(Array.isArray(remoteTickets) ? remoteTickets : []), ...localTickets]);
+      setNotifications(Array.isArray(remoteNotifs) ? remoteNotifs : []);
     } catch (err) {
       console.warn("Failed to load admin metrics", err);
       setError("Dashboard data could not be loaded. Check your connection and try again.");
@@ -99,7 +112,30 @@ function AdminDashboard() {
 
   useEffect(() => {
     loadMetrics();
+    const poll = setInterval(loadMetrics, 30000);
+    return () => clearInterval(poll);
   }, [loadMetrics]);
+
+  const openTickets = useMemo(
+    () => tickets.filter((t) => t.status === "OPEN" || t.status === "IN_PROGRESS"),
+    [tickets],
+  );
+  const unreadNotifs = useMemo(
+    () => notifications.filter((n) => !n.isRead),
+    [notifications],
+  );
+  const alertBadgeCount = unreadNotifs.length > 0 ? unreadNotifs.length : openTickets.length;
+
+  const handleOpenNotification = async (notif) => {
+    if (!notif.isRead && notif.id) {
+      await notificationsApi.markRead(notif.id).catch(() => {});
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === notif.id ? { ...n, isRead: true } : n)),
+      );
+    }
+    setAlertsOpen(false);
+    navigate("/admin/tickets");
+  };
 
   const metrics = data?.metrics;
   const cards = [
@@ -144,12 +180,118 @@ function AdminDashboard() {
           <p>Monitor deliveries, partners and revenue.</p>
         </div>
         <div className="admin-dashboard__header-actions">
+          <button
+            type="button"
+            className="admin-dashboard__bell-btn"
+            aria-label="Ticket arrival notifications"
+            title="Ticket arrival notifications"
+            onClick={() => setAlertsOpen((prev) => !prev)}
+          >
+            <AnimatedBellIcon size={22} />
+            {alertBadgeCount > 0 && (
+              <span className="admin-dashboard__bell-badge">{alertBadgeCount}</span>
+            )}
+          </button>
           <span className="admin-dashboard__role">{user?.role || "ADMIN"}</span>
           <NoroHomeLogo className="page-header-logo" />
         </div>
       </header>
 
       <main className="admin-dashboard__main">
+        {alertsOpen && (
+          <section className="admin-dashboard__notif-panel noro-anim-card" aria-label="Incoming ticket notifications">
+            <div className="admin-dashboard__notif-head">
+              <strong style={{ fontSize: "14px", color: "#171717" }}>
+                Ticket Alerts ({unreadNotifs.length} unread · {openTickets.length} active)
+              </strong>
+              <div style={{ display: "flex", gap: "8px" }}>
+                {unreadNotifs.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await notificationsApi.markAllRead().catch(() => {});
+                      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+                    }}
+                    style={{
+                      border: "1px solid #e7e1d4",
+                      background: "#fff",
+                      borderRadius: "8px",
+                      padding: "5px 10px",
+                      fontSize: "11.5px",
+                      fontWeight: "700",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Mark all read
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAlertsOpen(false);
+                    navigate("/admin/tickets");
+                  }}
+                  className="admin-dashboard__ticket-banner-btn"
+                  style={{ padding: "5px 10px", fontSize: "11.5px" }}
+                >
+                  Open Console
+                </button>
+              </div>
+            </div>
+
+            {notifications.length > 0 ? (
+              <div className="admin-dashboard__notif-list">
+                {notifications.slice(0, 6).map((n) => (
+                  <button
+                    key={n.id}
+                    type="button"
+                    className={`admin-dashboard__notif-item ${!n.isRead ? "is-unread" : ""}`}
+                    onClick={() => handleOpenNotification(n)}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                      <strong style={{ fontSize: "13px", color: "#171717" }}>{n.title}</strong>
+                      {!n.isRead && (
+                        <span style={{ fontSize: "10px", fontWeight: "800", color: "#d4030b" }}>NEW</span>
+                      )}
+                    </div>
+                    <p style={{ margin: "3px 0 0", fontSize: "12px", color: "#555" }}>{n.message}</p>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p style={{ margin: 0, fontSize: "12.5px", color: "#666" }}>
+                {openTickets.length > 0
+                  ? `${openTickets.length} active ticket(s) waiting in Support Ticket Console.`
+                  : "No ticket arrival notifications right now."}
+              </p>
+            )}
+          </section>
+        )}
+
+        {openTickets.length > 0 && (
+          <section className="admin-dashboard__ticket-banner noro-anim-card" role="status">
+            <div className="admin-dashboard__ticket-banner-copy">
+              <span className="noro-live-beacon" aria-hidden="true" />
+              <div style={{ minWidth: 0 }}>
+                <strong>
+                  {openTickets.length} Support Ticket{openTickets.length > 1 ? "s" : ""} Arrived
+                </strong>
+                <small>
+                  Latest: “{openTickets[0].subject}” from{" "}
+                  {openTickets[0].user?.name || openTickets[0].user?.role || "Requester"}
+                </small>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="admin-dashboard__ticket-banner-btn"
+              onClick={() => navigate("/admin/tickets")}
+            >
+              Review &amp; Solve <ArrowUpRight size={15} />
+            </button>
+          </section>
+        )}
+
         {error && (
           <div className="admin-dashboard__error" role="alert">
             <span>{error}</span>
@@ -208,6 +350,9 @@ function AdminDashboard() {
                     <strong>{title}</strong>
                     <small>{description}</small>
                   </span>
+                  {href === "/admin/tickets" && openTickets.length > 0 && (
+                    <span className="admin-dashboard__module-count">{openTickets.length}</span>
+                  )}
                   <ArrowUpRight className="admin-dashboard__module-arrow" size={17} />
                 </button>
               ))}

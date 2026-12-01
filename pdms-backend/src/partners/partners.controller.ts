@@ -78,9 +78,15 @@ export class PartnersController {
   }
 
   @Get('orders/active')
-  @ApiOperation({ summary: 'Get current active assigned delivery' })
+  @ApiOperation({ summary: 'Get primary active assigned delivery' })
   async getActiveOrder(@CurrentUser('id') userId: string) {
     return this.partnersService.getActiveOrder(userId);
+  }
+
+  @Get('orders/active-list')
+  @ApiOperation({ summary: 'Get all accepted and active deliveries for this partner' })
+  async getActiveOrders(@CurrentUser('id') userId: string) {
+    return this.partnersService.getActiveOrders(userId);
   }
 
   @Post('orders/:id/pickup')

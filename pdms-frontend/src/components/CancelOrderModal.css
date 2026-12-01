@@ -75,7 +75,8 @@
 }
 
 .cancel-order-pill,
-.cancel-success-pill {
+.cancel-success-pill,
+.noro-modal-success-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -84,6 +85,11 @@
   font-size: 11px;
   font-weight: 800;
   margin-bottom: 8px;
+}
+
+.noro-modal-success-pill {
+  background: #dcfce7;
+  color: #166534;
 }
 
 .cancel-order-pill {

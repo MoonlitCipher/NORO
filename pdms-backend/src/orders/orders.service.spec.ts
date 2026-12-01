@@ -65,4 +65,35 @@ describe('OrdersService', () => {
       service.transitionStatus('ord-1', OrderStatus.DELIVERED, 'actor-1'),
     ).rejects.toThrow(BadRequestException);
   });
+
+  it('allows partner workflow transitions from ASSIGNED to PICKED_UP and IN_TRANSIT to DELIVERED', async () => {
+    mockPrisma.partnerEarning = { create: jest.fn().mockResolvedValue({}) };
+    mockPrisma.partnerProfile = { update: jest.fn().mockResolvedValue({}) };
+    mockPrisma.order.findUnique
+      .mockResolvedValueOnce({
+        id: 'ord-assigned',
+        status: OrderStatus.ASSIGNED,
+        payments: [],
+      })
+      .mockResolvedValueOnce({
+        id: 'ord-transit',
+        partnerId: 'partner-1',
+        fareTotalPaise: 16000,
+        status: OrderStatus.IN_TRANSIT,
+        payments: [],
+      });
+    mockPrisma.order.update
+      .mockResolvedValueOnce({ id: 'ord-assigned', status: OrderStatus.PICKED_UP })
+      .mockResolvedValueOnce({ id: 'ord-transit', status: OrderStatus.DELIVERED });
+
+    const picked = await service.transitionStatus('ord-assigned', OrderStatus.PICKED_UP, 'actor-p');
+    const delivered = await service.transitionStatus('ord-transit', OrderStatus.DELIVERED, 'actor-p', {
+      partnerId: 'partner-1',
+      notes: 'Handed over to customer',
+    });
+
+    expect(picked.status).toBe(OrderStatus.PICKED_UP);
+    expect(delivered.status).toBe(OrderStatus.DELIVERED);
+    expect(mockPrisma.partnerEarning.create).toHaveBeenCalledTimes(1);
+  });
 });
