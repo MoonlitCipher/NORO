@@ -170,7 +170,7 @@ function Landing() {
 
       <header className="lp-nav">
         <div className="lp-logo">
-          <img src="/NORO.png" alt="NORO — Delivery made easy" />
+          <img src={`${import.meta.env.BASE_URL}NORO.png`} alt="NORO — Delivery made easy" />
         </div>
 
       </header>

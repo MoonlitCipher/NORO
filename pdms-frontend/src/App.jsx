@@ -10,7 +10,8 @@ import { AuthProvider } from "./context/AuthContext";
 import { BookingProvider } from "./context/BookingContext";
 import { CustomerProvider } from "./customer/CustomerContext";
 
-// Comingsoon page
+// Landing & Coming Soon pages
+import Landing from "./pages/landing/Landing";
 import ComingSoon from "./pages/landing/ComingSoon";
 // Public Informational Pages
 import {
@@ -63,10 +64,10 @@ import AdminLiveTracking from "./pages/admin/LiveTracking";
 import AdminPricing from "./pages/admin/Pricing";
 import AdminSettlements from "./pages/admin/Settlements";
 
-/* Bright particle backdrop on every page except the landing hero (which has its own video) */
+/* Bright particle backdrop on every page except hero video pages */
 function Backdrop() {
   const { pathname } = useLocation();
-  const show = pathname !== "/";
+  const show = pathname !== "/" && pathname !== "/coming-soon";
 
   useEffect(() => {
     document.body.classList.toggle("has-particles", show);
@@ -86,7 +87,8 @@ export default function App() {
 
             <Routes>
               {/* Landing & Public Routes */}
-              <Route path="/" element={<ComingSoon />} />
+              <Route path="/" element={<Landing />} />
+              <Route path="/coming-soon" element={<ComingSoon />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/services" element={<ServicesPage />} />
               <Route path="/how-it-works" element={<HowItWorksPage />} />
