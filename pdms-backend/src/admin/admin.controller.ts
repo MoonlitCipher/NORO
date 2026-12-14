@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AdminService } from './admin.service';
-import { UpdateKycDto, VerifyDocDto } from './dto/admin.dto';
+import { UpdateKycDto, UpdateUserStatusDto, VerifyDocDto } from './dto/admin.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Role } from '@prisma/client';
@@ -81,5 +81,33 @@ export class AdminController {
       page ? parseInt(page, 10) : 1,
       limit ? parseInt(limit, 10) : 50,
     );
+  }
+
+  @Get('customers')
+  @ApiOperation({ summary: 'List registered customer accounts' })
+  async getCustomers(@Query('search') search?: string) {
+    return this.adminService.getCustomers(search);
+  }
+
+  @Patch('users/:id/status')
+  @ApiOperation({ summary: 'Activate or suspend a user account' })
+  async updateUserStatus(
+    @Param('id') userId: string,
+    @CurrentUser('id') actorId: string,
+    @Body() dto: UpdateUserStatusDto,
+  ) {
+    return this.adminService.updateUserStatus(userId, actorId, dto);
+  }
+
+  @Get('payments')
+  @ApiOperation({ summary: 'List payments and refund history' })
+  async getPayments() {
+    return this.adminService.getPayments();
+  }
+
+  @Get('reports')
+  @ApiOperation({ summary: 'Operational and financial reports summary' })
+  async getReports() {
+    return this.adminService.getReports();
   }
 }

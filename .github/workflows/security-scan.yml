@@ -22,12 +22,22 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
-      - name: Backend npm audit
+      - name: Backend production dependency audit
         working-directory: pdms-backend
-        run: npm audit --audit-level=high || true
+        run: npm audit --omit=dev --audit-level=high
 
-      - name: Frontend npm audit
+      - name: Backend full dependency advisory check
+        working-directory: pdms-backend
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+      - name: Frontend production dependency audit
         working-directory: pdms-frontend
-        run: npm audit --audit-level=high || true
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Frontend full dependency advisory check
+        working-directory: pdms-frontend
+        continue-on-error: true
+        run: npm audit --audit-level=high

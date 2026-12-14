@@ -18,6 +18,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreatePaymentIntentDto, ProcessRefundDto, VerifyPaymentDto } from './dto/payment.dto';
 import { AuditService } from '../audit/audit.service';
 import { RazorpayProvider } from './providers/razorpay.provider';
+import { getSecuritySecret } from '../common/config/security.config';
 
 @Injectable()
 export class PaymentsService {
@@ -102,7 +103,7 @@ export class PaymentsService {
       signature: dto.signature,
     });
 
-    if (!isValid && this.configService.get<string>('NODE_ENV') === 'production') {
+    if (!isValid) {
       throw new BadRequestException('Invalid payment signature');
     }
 
@@ -159,47 +160,76 @@ export class PaymentsService {
   }
 
   async handleWebhook(signature: string, payload: any, rawBody?: string) {
-    const secret = this.configService.get<string>(
+    if (!signature) {
+      throw new UnauthorizedException('Missing webhook signature');
+    }
+
+    const secret = getSecuritySecret(
+      this.configService,
       'PAYMENT_WEBHOOK_SECRET',
       'whsec_dev_nextus_payment_secret_mock_signature_2026',
     );
 
-    // Verify HMAC SHA-256 signature
+    // Verify HMAC SHA-256 signature in constant time
     const stringToVerify = rawBody || JSON.stringify(payload);
     const expectedSignature = crypto
       .createHmac('sha256', secret)
       .update(stringToVerify)
       .digest('hex');
 
-    if (signature && signature !== expectedSignature) {
-      // In development mode, warn if signatures don't match, or reject
-      if (this.configService.get<string>('NODE_ENV') === 'production') {
-        throw new UnauthorizedException('Invalid webhook signature');
-      }
+    const sigBuffer = Buffer.from(signature, 'utf8');
+    const expectedBuffer = Buffer.from(expectedSignature, 'utf8');
+    if (
+      sigBuffer.length !== expectedBuffer.length ||
+      !crypto.timingSafeEqual(sigBuffer, expectedBuffer)
+    ) {
+      throw new UnauthorizedException('Invalid webhook signature');
     }
 
-    const { event, paymentId, providerTxnId, status } = payload;
-    if (!paymentId) {
-      throw new BadRequestException('paymentId is required in webhook payload');
+    const rzpEntity = payload?.payload?.payment?.entity;
+    const paymentId = payload?.paymentId as string | undefined;
+    const providerTxnId =
+      (payload?.providerTxnId as string | undefined) || rzpEntity?.id || rzpEntity?.order_id;
+    const event = payload?.event as string | undefined;
+
+    if (!paymentId && !rzpEntity?.order_id && !providerTxnId) {
+      throw new BadRequestException('paymentId or providerTxnId is required in webhook payload');
     }
 
-    const payment = await this.prisma.payment.findUnique({
-      where: { id: paymentId },
-    });
+    let payment = paymentId
+      ? await this.prisma.payment.findUnique({ where: { id: paymentId } })
+      : null;
+
+    if (!payment && (rzpEntity?.order_id || providerTxnId)) {
+      payment = await this.prisma.payment.findFirst({
+        where: {
+          OR: [
+            ...(rzpEntity?.order_id ? [{ providerTxnId: rzpEntity.order_id }] : []),
+            ...(providerTxnId ? [{ providerTxnId }] : []),
+          ],
+        },
+      });
+    }
 
     if (!payment) {
       throw new NotFoundException('Payment record not found');
     }
 
-    if (payment.status === PaymentStatus.SUCCESS && status === 'SUCCESS') {
+    const isSuccessEvent =
+      payload?.status === 'SUCCESS' ||
+      event === 'payment.captured' ||
+      event === 'payment.authorized' ||
+      event === 'order.paid';
+
+    if (payment.status === PaymentStatus.SUCCESS && isSuccessEvent) {
       return { received: true, message: 'Already processed' };
     }
 
-    const newStatus = status === 'SUCCESS' ? PaymentStatus.SUCCESS : PaymentStatus.FAILED;
+    const newStatus = isSuccessEvent ? PaymentStatus.SUCCESS : PaymentStatus.FAILED;
 
     await this.prisma.$transaction(async (tx) => {
       await tx.payment.update({
-        where: { id: paymentId },
+        where: { id: payment.id },
         data: {
           status: newStatus,
           providerTxnId: providerTxnId || payment.providerTxnId,
@@ -230,7 +260,7 @@ export class PaymentsService {
   async refund(actorId: string, dto: ProcessRefundDto) {
     const payment = await this.prisma.payment.findUnique({
       where: { id: dto.paymentId },
-      include: { order: true },
+      include: { order: true, refunds: true },
     });
 
     if (!payment) {
@@ -241,9 +271,25 @@ export class PaymentsService {
       throw new BadRequestException('Only successful payments can be refunded');
     }
 
-    if (dto.amountPaise > payment.amountPaise) {
-      throw new BadRequestException('Refund amount exceeds payment amount');
+    const alreadyRefundedPaise = (payment.refunds || [])
+      .filter((r) => r.status !== RefundStatus.FAILED)
+      .reduce((sum, r) => sum + r.amountPaise, 0);
+
+    if (alreadyRefundedPaise + dto.amountPaise > payment.amountPaise) {
+      throw new BadRequestException('Refund amount exceeds remaining refundable payment amount');
     }
+
+    let referenceNumber = `REF-${Date.now()}`;
+    if (payment.method !== PaymentMethod.CASH && payment.providerTxnId) {
+      const gatewayRefund = await this.razorpayProvider.refund({
+        providerPaymentId: payment.providerTxnId,
+        amountPaise: dto.amountPaise,
+        reason: dto.reason,
+      });
+      referenceNumber = gatewayRefund.gatewayRefundId;
+    }
+
+    const isFullRefund = alreadyRefundedPaise + dto.amountPaise >= payment.amountPaise;
 
     const refund = await this.prisma.$transaction(async (tx) => {
       const ref = await tx.refund.create({
@@ -253,15 +299,17 @@ export class PaymentsService {
           amountPaise: dto.amountPaise,
           reason: dto.reason,
           status: RefundStatus.PROCESSED,
-          referenceNumber: `REF-${Date.now()}`,
+          referenceNumber,
           processedAt: new Date(),
         },
       });
 
-      await tx.payment.update({
-        where: { id: payment.id },
-        data: { status: PaymentStatus.REFUNDED },
-      });
+      if (isFullRefund) {
+        await tx.payment.update({
+          where: { id: payment.id },
+          data: { status: PaymentStatus.REFUNDED },
+        });
+      }
 
       await tx.notification.create({
         data: {

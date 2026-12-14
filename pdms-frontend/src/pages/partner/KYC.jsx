@@ -2,14 +2,12 @@ import { useState, useEffect } from "react";
 import {
   ArrowLeft,
   ShieldCheck,
-  FileText,
   Upload,
-  CheckCircle,
-  AlertTriangle,
   Loader2,
+  ExternalLink,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { partnerApi } from "../../api/client";
+import { partnerApi, uploadsApi } from "../../api/client";
 
 function KYC() {
   const navigate = useNavigate();
@@ -19,7 +17,7 @@ function KYC() {
 
   const [docType, setDocType] = useState("DRIVING_LICENSE");
   const [documentNumber, setDocumentNumber] = useState("");
-  const [fileUrl, setFileUrl] = useState("/uploads/docs/license-sample.jpg");
+  const [selectedFile, setSelectedFile] = useState(null);
 
   const loadProfile = async () => {
     setLoading(true);
@@ -39,15 +37,22 @@ function KYC() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!selectedFile) {
+      alert("Please select a document image or PDF to upload.");
+      return;
+    }
+
     setSubmitting(true);
     try {
+      const uploaded = await uploadsApi.upload(selectedFile, "kyc");
       await partnerApi.submitDocument({
         docType,
-        documentNumber,
-        fileUrl,
+        documentNumber: documentNumber.trim(),
+        fileUrl: uploaded.url,
       });
-      alert("Document submitted for verification!");
+      alert("Document uploaded and submitted for verification!");
       setDocumentNumber("");
+      setSelectedFile(null);
       await loadProfile();
     } catch (err) {
       alert(err.message || "Failed to submit document");
@@ -69,7 +74,6 @@ function KYC() {
       </header>
 
       <main className="form-page" style={{ padding: "16px" }}>
-        {/* STATUS CARD */}
         <div className="form-card" style={{ marginBottom: "16px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <ShieldCheck size={28} color={profile?.kycStatus === "APPROVED" ? "#16a34a" : "#d97706"} />
@@ -80,13 +84,12 @@ function KYC() {
               <small style={{ color: "#666" }}>
                 {profile?.kycStatus === "APPROVED"
                   ? "Your account is fully verified for deliveries"
-                  : "Submit required government ID and driving license for activation"}
+                  : "Submit required government ID, vehicle RC, and driving license for activation"}
               </small>
             </div>
           </div>
         </div>
 
-        {/* SUBMIT DOCUMENT FORM */}
         <form className="form-card" onSubmit={handleSubmit} style={{ marginBottom: "20px" }}>
           <h2 style={{ fontSize: "16px", marginBottom: "12px" }}>Submit Document</h2>
 
@@ -105,19 +108,42 @@ function KYC() {
           <label className="field-label">Document Number</label>
           <input
             type="text"
-            style={{ width: "100%", padding: "12px", borderRadius: "10px", border: "1px solid #ddd", marginBottom: "16px" }}
+            style={{ width: "100%", padding: "12px", borderRadius: "10px", border: "1px solid #ddd", marginBottom: "14px" }}
             placeholder="e.g. DL-TN-2023001234"
             value={documentNumber}
             onChange={(e) => setDocumentNumber(e.target.value)}
             required
           />
 
+          <label className="field-label">Document File (JPEG, PNG, WEBP, or PDF)</label>
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "12px",
+              border: "1px dashed #ccc",
+              borderRadius: "10px",
+              marginBottom: "16px",
+              cursor: "pointer",
+              fontSize: "13px",
+            }}
+          >
+            <Upload size={18} />
+            <span>{selectedFile ? selectedFile.name : "Select document file (max 5 MB)"}</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,application/pdf"
+              style={{ display: "none" }}
+              onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+            />
+          </label>
+
           <button className="continue-btn" type="submit" disabled={submitting}>
-            {submitting ? "Uploading..." : "Submit for Verification"}
+            {submitting ? "Uploading..." : "Upload & Submit for Verification"}
           </button>
         </form>
 
-        {/* SUBMITTED DOCUMENTS */}
         <section className="form-card">
           <h2 style={{ fontSize: "16px", marginBottom: "12px" }}>Submitted Documents</h2>
 
@@ -139,17 +165,44 @@ function KYC() {
                   }}
                 >
                   <div>
-                    <strong>{doc.docType.replace("_", " ")}</strong>
+                    <strong>{doc.docType.replaceAll("_", " ")}</strong>
                     <br />
                     <small style={{ color: "#666" }}>{doc.documentNumber}</small>
+                    {doc.rejectionReason && (
+                      <div style={{ color: "#b91c1c", fontSize: "12px" }}>
+                        Reason: {doc.rejectionReason}
+                      </div>
+                    )}
+                    {doc.fileUrl && (
+                      <div>
+                        <a
+                          href={uploadsApi.resolveUrl(doc.fileUrl)}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{ fontSize: "12px", color: "#2563eb", display: "inline-flex", alignItems: "center", gap: "4px" }}
+                        >
+                          View Uploaded File <ExternalLink size={11} />
+                        </a>
+                      </div>
+                    )}
                   </div>
                   <span
                     style={{
                       fontSize: "12px",
                       padding: "3px 8px",
                       borderRadius: "6px",
-                      background: doc.verificationStatus === "VERIFIED" ? "#dcfce7" : "#fef3c7",
-                      color: doc.verificationStatus === "VERIFIED" ? "#166534" : "#92400e",
+                      background:
+                        doc.verificationStatus === "VERIFIED"
+                          ? "#dcfce7"
+                          : doc.verificationStatus === "REJECTED"
+                            ? "#fee2e2"
+                            : "#fef3c7",
+                      color:
+                        doc.verificationStatus === "VERIFIED"
+                          ? "#166534"
+                          : doc.verificationStatus === "REJECTED"
+                            ? "#991b1b"
+                            : "#92400e",
                       fontWeight: "bold",
                     }}
                   >

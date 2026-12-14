@@ -159,6 +159,7 @@ model User {
   notifications   Notification[]
   supportTickets  SupportTicket[]
   auditLogs       AuditLog[]      @relation("ActorAuditLogs")
+  verificationCodes VerificationCode[]
 
   @@index([role])
   @@index([phone])
@@ -219,6 +220,7 @@ model PartnerProfile {
   trackingPoints      TrackingPoint[]
   earnings            PartnerEarning[]
   settlements         Settlement[]
+  reviews             DeliveryReview[]
 
   @@index([kycStatus, isAvailable])
 }
@@ -281,6 +283,7 @@ model Order {
   partner                PartnerProfile?    @relation("PartnerOrders", fields: [partnerId], references: [id])
   
   status                 OrderStatus        @default(PLACED)
+  vehicleType            VehicleType        @default(BIKE)
   deliverySpeed          DeliverySpeed      @default(STANDARD)
   
   pickupAddress          String
@@ -329,6 +332,7 @@ model Order {
   earnings               PartnerEarning[]
   refunds                Refund[]
   supportTickets         SupportTicket[]
+  review                 DeliveryReview?
 
   @@index([customerId])
   @@index([partnerId])
@@ -502,4 +506,34 @@ model AuditLog {
   @@index([action])
   @@index([entity, entityId])
   @@index([createdAt])
+}
+
+model DeliveryReview {
+  id         String          @id @default(uuid())
+  orderId    String          @unique
+  order      Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customerId String
+  partnerId  String?
+  partner    PartnerProfile? @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+  rating     Int
+  comment    String?
+  createdAt  DateTime        @default(now())
+
+  @@index([partnerId])
+  @@index([customerId])
+}
+
+model VerificationCode {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  identifier String
+  purpose    String    @default("PASSWORD_RESET")
+  codeHash   String
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, purpose])
+  @@index([identifier, purpose])
 }

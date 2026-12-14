@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+/* eslint-disable react-refresh/only-export-components */
+import { createContext, useContext, useState, useEffect } from 'react';
 import { api, authApi } from '../api/client';
 
 const AuthContext = createContext(null);
@@ -17,12 +18,23 @@ export function AuthProvider({ children }) {
           api.setUser(profile);
         } catch (e) {
           console.warn('Failed to refresh user profile on load', e);
+          if (e?.statusCode === 401) {
+            api.clearTokens();
+            setUser(null);
+          }
         }
       }
       setLoading(false);
     }
     loadUser();
   }, []);
+
+  const updateUser = (nextUser) => {
+    setUser(nextUser);
+    if (nextUser) {
+      api.setUser(nextUser);
+    }
+  };
 
   const login = async (identifier, password) => {
     const res = await authApi.login(identifier, password);
@@ -36,7 +48,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, setUser, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, setUser: updateUser, loading, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

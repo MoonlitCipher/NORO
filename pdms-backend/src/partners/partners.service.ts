@@ -18,6 +18,7 @@ import {
   CreateVehicleDto,
   SubmitDocumentDto,
   UpdateAvailabilityDto,
+  UpdateBankDetailsDto,
   UpdateLocationDto,
 } from './dto/partner.dto';
 import { AuditService } from '../audit/audit.service';
@@ -76,6 +77,34 @@ export class PartnersService {
         currentLng: dto.longitude,
       },
     });
+  }
+
+  async updateBankDetails(userId: string, dto: UpdateBankDetailsDto) {
+    const partner = await this.prisma.partnerProfile.findUnique({
+      where: { userId },
+    });
+
+    if (!partner) {
+      throw new NotFoundException('Partner profile not found');
+    }
+
+    const updated = await this.prisma.partnerProfile.update({
+      where: { userId },
+      data: {
+        bankAccountNumber: dto.bankAccountNumber,
+        bankIfsc: dto.bankIfsc.toUpperCase(),
+      },
+    });
+
+    await this.auditService.log({
+      actorId: userId,
+      action: 'PARTNER_BANK_UPDATED',
+      entity: 'PartnerProfile',
+      entityId: partner.id,
+      details: { ifsc: dto.bankIfsc.toUpperCase() },
+    });
+
+    return updated;
   }
 
   async submitDocument(userId: string, dto: SubmitDocumentDto) {
@@ -180,7 +209,7 @@ export class PartnersService {
     });
   }
 
-  async pickupOrder(orderId: string, userId: string) {
+  private async getAssignedPartnerAndOrder(orderId: string, userId: string) {
     const partner = await this.prisma.partnerProfile.findUnique({
       where: { userId },
     });
@@ -193,6 +222,21 @@ export class PartnersService {
     if (!order || order.partnerId !== partner.id) {
       throw new ForbiddenException('Order is not assigned to you');
     }
+
+    return { partner, order };
+  }
+
+  async startPickup(orderId: string, userId: string) {
+    const { partner } = await this.getAssignedPartnerAndOrder(orderId, userId);
+
+    return this.ordersService.transitionStatus(orderId, OrderStatus.PICKUP_IN_PROGRESS, userId, {
+      partnerId: partner.id,
+      notes: 'Partner is en route to pickup location',
+    });
+  }
+
+  async pickupOrder(orderId: string, userId: string) {
+    const { partner } = await this.getAssignedPartnerAndOrder(orderId, userId);
 
     // Advance to PICKED_UP
     return this.ordersService.transitionStatus(orderId, OrderStatus.PICKED_UP, userId, {
@@ -202,14 +246,7 @@ export class PartnersService {
   }
 
   async inTransitOrder(orderId: string, userId: string) {
-    const partner = await this.prisma.partnerProfile.findUnique({
-      where: { userId },
-    });
-
-    const order = await this.prisma.order.findUnique({ where: { id: orderId } });
-    if (!order || order.partnerId !== partner.id) {
-      throw new ForbiddenException('Order is not assigned to you');
-    }
+    const { partner } = await this.getAssignedPartnerAndOrder(orderId, userId);
 
     return this.ordersService.transitionStatus(orderId, OrderStatus.IN_TRANSIT, userId, {
       partnerId: partner.id,
@@ -217,19 +254,17 @@ export class PartnersService {
     });
   }
 
-  async completeDelivery(orderId: string, userId: string, dto: CompleteDeliveryDto) {
-    const partner = await this.prisma.partnerProfile.findUnique({
-      where: { userId },
+  async outForDelivery(orderId: string, userId: string) {
+    const { partner } = await this.getAssignedPartnerAndOrder(orderId, userId);
+
+    return this.ordersService.transitionStatus(orderId, OrderStatus.OUT_FOR_DELIVERY, userId, {
+      partnerId: partner.id,
+      notes: 'Partner is out for final delivery',
     });
+  }
 
-    if (!partner) {
-      throw new ForbiddenException('Delivery partner not found');
-    }
-
-    const order = await this.prisma.order.findUnique({ where: { id: orderId } });
-    if (!order || order.partnerId !== partner.id) {
-      throw new ForbiddenException('Order is not assigned to you');
-    }
+  async completeDelivery(orderId: string, userId: string, dto: CompleteDeliveryDto) {
+    const { partner } = await this.getAssignedPartnerAndOrder(orderId, userId);
 
     return this.ordersService.transitionStatus(orderId, OrderStatus.DELIVERED, userId, {
       partnerId: partner.id,

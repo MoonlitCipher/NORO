@@ -1,15 +1,16 @@
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import {
   ArrowLeft,
   Package,
   MapPin,
   CreditCard,
   Truck,
-  Clock3,
   Headphones,
   Loader2,
-  XCircle,
   AlertCircle,
+  FileText,
+  Star,
+  Navigation,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ordersApi } from "../../api/client";
@@ -24,42 +25,39 @@ function OrderDetails() {
   const [error, setError] = useState("");
   const [cancelling, setCancelling] = useState(false);
 
-  useEffect(() => {
-    async function fetchOrder() {
-      setLoading(true);
-      setError("");
-      try {
-        let res;
-        if (id && id.startsWith("PDMS-")) {
-          res = await ordersApi.track(id);
-        } else if (id) {
-          res = await ordersApi.getById(id);
-        } else {
-          res = await ordersApi.track("PDMS-10246");
-        }
-        setOrder(res);
-      } catch (err) {
-        console.error("Failed to load order details", err);
-        setError("Could not find order. Showing demo details.");
-      } finally {
-        setLoading(false);
+  const fetchOrder = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      let res;
+      if (id && id.startsWith("PDMS-")) {
+        res = await ordersApi.track(id);
+      } else if (id) {
+        res = await ordersApi.getById(id);
+      } else {
+        throw new Error("Order ID is missing");
       }
+      setOrder(res);
+    } catch (err) {
+      console.error("Failed to load order details", err);
+      setError(err.message || "Could not load order details.");
+    } finally {
+      setLoading(false);
     }
-
-    fetchOrder();
   }, [id]);
+
+  useEffect(() => {
+    fetchOrder();
+  }, [fetchOrder]);
 
   const handleCancel = async () => {
     const reason = prompt("Please provide a reason for cancellation:");
-    if (!reason) return;
+    if (!reason?.trim()) return;
 
     setCancelling(true);
     try {
-      await ordersApi.cancel(order.id, reason);
-      alert("Order cancelled successfully.");
-      // Refresh order
-      const updated = await ordersApi.getById(order.id);
-      setOrder(updated);
+      await ordersApi.cancel(order.id, reason.trim());
+      await fetchOrder();
     } catch (err) {
       alert(err.message || "Could not cancel order.");
     } finally {
@@ -76,123 +74,114 @@ function OrderDetails() {
     );
   }
 
-  const orderData = order || {
-    trackingNumber: "PDMS-10246",
-    status: "IN_TRANSIT",
-    pickupAddress: "Parvathipuram, Nagercoil",
-    dropAddress: "Tower Junction, Court Road, Nagercoil",
-    packageType: "SMALL_PARCEL",
-    packageWeightKg: 1,
-    fareBasePaise: 8000,
-    fareDistancePaise: 5000,
-    fareSpeedPaise: 3000,
-    fareTotalPaise: 16000,
-  };
+  if (error || !order) {
+    return (
+      <div className="app">
+        <header className="page-header">
+          <button className="back-btn" onClick={() => navigate("/customer/orders")}>
+            <ArrowLeft size={21} />
+          </button>
+          <div>
+            <h1>Order Details</h1>
+            <p>Unavailable</p>
+          </div>
+        </header>
+        <main className="order-details-page" style={{ textAlign: "center", padding: "40px 20px" }}>
+          <AlertCircle size={40} color="#b91c1c" style={{ margin: "0 auto 12px" }} />
+          <p style={{ color: "#b91c1c", fontWeight: "600" }}>{error || "Order not found."}</p>
+          <button className="continue-btn" onClick={() => navigate("/customer/orders")}>
+            Back to Orders
+          </button>
+        </main>
+      </div>
+    );
+  }
 
-  const isCancellable = ["PLACED", "ASSIGNED"].includes(orderData.status);
+  const isCancellable = ["PLACED", "ASSIGNED", "PICKUP_IN_PROGRESS"].includes(order.status);
+  const isTrackable = !["DELIVERED", "CANCELLED"].includes(order.status);
 
   return (
     <div className="app">
-      {/* HEADER */}
       <header className="page-header">
-        <button
-          className="back-btn"
-          onClick={() => navigate("/customer/orders")}
-        >
+        <button className="back-btn" onClick={() => navigate("/customer/orders")}>
           <ArrowLeft size={21} />
         </button>
 
         <div>
           <h1>Order Details</h1>
-          <p>{orderData.trackingNumber}</p>
+          <p>{order.trackingNumber}</p>
         </div>
       </header>
 
       <main className="order-details-page">
-        {/* STATUS */}
         <div className="details-status-card">
           <div className="details-status-icon">
             <Truck size={26} />
           </div>
-
           <div className="details-status-content">
-            <strong>{orderData.status.replace("_", " ")}</strong>
+            <strong>{order.status.replaceAll("_", " ")}</strong>
             <span>
-              {orderData.status === "DELIVERED"
+              {order.status === "DELIVERED"
                 ? "Delivered successfully"
-                : orderData.status === "CANCELLED"
-                ? "This order was cancelled"
-                : "Your parcel is on the way"}
+                : order.status === "CANCELLED"
+                  ? "This order was cancelled"
+                  : "Your parcel is on the way"}
             </span>
           </div>
-
-          {["IN_TRANSIT", "OUT_FOR_DELIVERY", "PICKUP_IN_PROGRESS"].includes(orderData.status) && (
+          {["IN_TRANSIT", "OUT_FOR_DELIVERY", "PICKUP_IN_PROGRESS"].includes(order.status) && (
             <span className="details-live-badge">LIVE</span>
           )}
         </div>
 
-        {/* DELIVERY ROUTE */}
+        {/* ROUTE */}
         <section className="details-card">
           <div className="details-card-heading">
-            <div className="details-heading-icon">
-              <MapPin size={18} />
-            </div>
+            <div className="details-heading-icon"><MapPin size={18} /></div>
             <h2>Delivery Route</h2>
           </div>
 
           <div className="order-route">
             <div className="order-route-item">
-              <div className="order-route-marker pickup-marker">
-                <MapPin size={17} />
-              </div>
+              <div className="order-route-marker pickup-marker"><MapPin size={17} /></div>
               <div className="order-route-content">
                 <small>Pickup Location</small>
-                <strong>{orderData.pickupAddress}</strong>
+                <strong>{order.pickupAddress}</strong>
               </div>
             </div>
-
             <div className="order-route-line"></div>
-
             <div className="order-route-item">
-              <div className="order-route-marker destination-marker">
-                <MapPin size={17} />
-              </div>
+              <div className="order-route-marker destination-marker"><MapPin size={17} /></div>
               <div className="order-route-content">
                 <small>Delivery Location</small>
-                <strong>{orderData.dropAddress}</strong>
+                <strong>{order.dropAddress}</strong>
               </div>
             </div>
           </div>
         </section>
 
-        {/* PACKAGE DETAILS */}
+        {/* PACKAGE */}
         <section className="details-card">
           <div className="details-card-heading">
-            <div className="details-heading-icon">
-              <Package size={18} />
-            </div>
+            <div className="details-heading-icon"><Package size={18} /></div>
             <h2>Package Details</h2>
           </div>
 
           <div className="details-grid">
             <div>
               <span>Package Type</span>
-              <strong>{orderData.packageType}</strong>
+              <strong>{order.packageType}</strong>
             </div>
-
             <div>
               <span>Weight</span>
-              <strong>{orderData.packageWeightKg} KG</strong>
+              <strong>{order.packageWeightKg} KG</strong>
             </div>
-
             <div>
-              <span>Delivery Speed</span>
-              <strong>{orderData.deliverySpeed || "EXPRESS"}</strong>
+              <span>Vehicle & Speed</span>
+              <strong>{order.vehicleType || "BIKE"} • {order.deliverySpeed}</strong>
             </div>
-
             <div>
               <span>Estimated Duration</span>
-              <strong>{orderData.estimatedDurationMins || 20} mins</strong>
+              <strong>{order.estimatedDurationMins || 20} mins</strong>
             </div>
           </div>
         </section>
@@ -200,38 +189,78 @@ function OrderDetails() {
         {/* PAYMENT BREAKDOWN */}
         <section className="details-card">
           <div className="details-card-heading">
-            <div className="details-heading-icon">
-              <CreditCard size={18} />
-            </div>
+            <div className="details-heading-icon"><CreditCard size={18} /></div>
             <h2>Payment Breakdown</h2>
           </div>
 
           <div className="fare-row">
             <span>Base Fare</span>
-            <strong>₹{(orderData.fareBasePaise || 8000) / 100}</strong>
+            <strong>₹{(order.fareBasePaise || 0) / 100}</strong>
           </div>
-
           <div className="fare-row">
             <span>Distance Charge</span>
-            <strong>₹{(orderData.fareDistancePaise || 5000) / 100}</strong>
+            <strong>₹{(order.fareDistancePaise || 0) / 100}</strong>
           </div>
-
-          {(orderData.fareSpeedPaise || 0) > 0 && (
+          {(order.fareWeightPaise || 0) > 0 && (
             <div className="fare-row">
-              <span>Express Surcharge</span>
-              <strong>₹{orderData.fareSpeedPaise / 100}</strong>
+              <span>Weight Surcharge</span>
+              <strong>₹{order.fareWeightPaise / 100}</strong>
             </div>
           )}
-
+          {(order.fareSpeedPaise || 0) > 0 && (
+            <div className="fare-row">
+              <span>Express Surcharge</span>
+              <strong>₹{order.fareSpeedPaise / 100}</strong>
+            </div>
+          )}
           <div className="fare-divider"></div>
-
           <div className="fare-total">
-            <span>Total Paid</span>
-            <strong>₹{(orderData.fareTotalPaise || 16000) / 100}</strong>
+            <span>Total Fare</span>
+            <strong>₹{(order.fareTotalPaise || 0) / 100}</strong>
           </div>
         </section>
 
-        {/* CANCEL ORDER ACTION IF ELIGIBLE */}
+        {/* QUICK ACTIONS */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "14px" }}>
+          {isTrackable && (
+            <button
+              type="button"
+              onClick={() => navigate(`/customer/track?id=${order.trackingNumber}`)}
+              style={{ padding: "12px", borderRadius: "12px", border: "1px solid #ddd", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", fontWeight: "600" }}
+            >
+              <Navigation size={16} /> Track Live
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => navigate(`/customer/invoice/${order.id}`)}
+            style={{ padding: "12px", borderRadius: "12px", border: "1px solid #ddd", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", fontWeight: "600" }}
+          >
+            <FileText size={16} /> Invoice
+          </button>
+
+          {order.status === "DELIVERED" && !order.review && (
+            <button
+              type="button"
+              onClick={() => navigate(`/customer/review/${order.id}`)}
+              style={{ padding: "12px", borderRadius: "12px", border: "none", background: "#FDE10F", color: "#171717", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", fontWeight: "700" }}
+            >
+              <Star size={16} /> Rate Delivery
+            </button>
+          )}
+        </div>
+
+        {order.review && (
+          <section className="details-card">
+            <div className="details-card-heading">
+              <div className="details-heading-icon"><Star size={18} /></div>
+              <h2>Your Rating: {order.review.rating}/5</h2>
+            </div>
+            {order.review.comment && <p style={{ margin: 0, color: "#444" }}>{order.review.comment}</p>}
+          </section>
+        )}
+
         {isCancellable && (
           <button
             type="button"
@@ -244,7 +273,7 @@ function OrderDetails() {
               borderRadius: "12px",
               fontWeight: "600",
               cursor: "pointer",
-              marginBottom: "16px",
+              marginBottom: "14px",
             }}
             disabled={cancelling}
             onClick={handleCancel}
@@ -253,10 +282,9 @@ function OrderDetails() {
           </button>
         )}
 
-        {/* SUPPORT */}
         <button
           className="help-btn"
-          onClick={() => alert("Support ticket opened. Our operations team will reach out.")}
+          onClick={() => navigate(`/customer/support?orderId=${order.id}`)}
         >
           <Headphones size={18} />
           Need Help with this Order?

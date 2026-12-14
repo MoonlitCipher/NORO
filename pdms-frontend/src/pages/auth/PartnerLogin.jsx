@@ -10,10 +10,10 @@ import { useAuth } from "../../context/AuthContext";
 
 function PartnerLogin() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, logout } = useAuth();
 
-  const [phone, setPhone] = useState("9876500002");
-  const [password, setPassword] = useState("Nextus@123");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -25,6 +25,7 @@ function PartnerLogin() {
     try {
       const res = await login(phone, password);
       if (res.user.role !== "PARTNER") {
+        await logout();
         setError("This account is not registered as a delivery partner.");
         return;
       }
@@ -66,12 +67,12 @@ function PartnerLogin() {
         )}
 
         <form className="auth-form" onSubmit={handleSubmit}>
-          <label>Registered Mobile Number</label>
+          <label>Registered Mobile Number or Email</label>
           <div className="auth-input">
             <Phone size={20} />
             <input
-              type="tel"
-              placeholder="Enter mobile number"
+              type="text"
+              placeholder="Enter mobile number or email"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               required
@@ -88,6 +89,23 @@ function PartnerLogin() {
               onChange={(e) => setPassword(e.target.value)}
               required
             />
+          </div>
+
+          <div className="forgot-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            {import.meta.env.DEV && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPhone("9876500002");
+                  setPassword("Nextus@123");
+                }}
+              >
+                Use Dev Demo Partner
+              </button>
+            )}
+            <button type="button" onClick={() => navigate("/forgot-password")}>
+              Forgot Password?
+            </button>
           </div>
 
           <button className="auth-btn" type="submit" disabled={loading}>

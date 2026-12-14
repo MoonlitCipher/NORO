@@ -7,10 +7,13 @@ import {
   DocumentStatus,
   KycStatus,
   OrderStatus,
+  PaymentStatus,
+  RefundStatus,
   Role,
+  UserStatus,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { UpdateKycDto, VerifyDocDto } from './dto/admin.dto';
+import { UpdateKycDto, UpdateUserStatusDto, VerifyDocDto } from './dto/admin.dto';
 import { AuditService } from '../audit/audit.service';
 
 @Injectable()
@@ -225,5 +228,147 @@ export class AdminService {
         },
       },
     });
+  }
+
+  async getCustomers(search?: string) {
+    const where: any = { role: Role.CUSTOMER };
+    if (search?.trim()) {
+      where.OR = [
+        { name: { contains: search.trim(), mode: 'insensitive' } },
+        { phone: { contains: search.trim(), mode: 'insensitive' } },
+        { email: { contains: search.trim(), mode: 'insensitive' } },
+      ];
+    }
+
+    return this.prisma.user.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        email: true,
+        status: true,
+        createdAt: true,
+        _count: {
+          select: { ordersAsCustomer: true },
+        },
+      },
+    });
+  }
+
+  async updateUserStatus(userId: string, actorId: string, dto: UpdateUserStatusDto) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const nextUser = await tx.user.update({
+        where: { id: userId },
+        data: { status: dto.status },
+        select: { id: true, name: true, phone: true, email: true, role: true, status: true },
+      });
+
+      if (dto.status === UserStatus.SUSPENDED) {
+        await tx.refreshToken.updateMany({
+          where: { userId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+      }
+
+      return nextUser;
+    });
+
+    await this.auditService.log({
+      actorId,
+      action: `USER_STATUS_${dto.status}`,
+      entity: 'User',
+      entityId: userId,
+      details: { status: dto.status },
+    });
+
+    return updated;
+  }
+
+  async getPayments() {
+    return this.prisma.payment.findMany({
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      include: {
+        order: {
+          select: {
+            id: true,
+            trackingNumber: true,
+            status: true,
+            customer: { select: { name: true, phone: true } },
+          },
+        },
+        refunds: true,
+      },
+    });
+  }
+
+  async getReports() {
+    const [ordersByStatus, paymentsByMethod, refundsAgg, earningsAgg, ticketCounts] =
+      await Promise.all([
+        this.prisma.order.groupBy({
+          by: ['status'],
+          _count: { _all: true },
+          _sum: { fareTotalPaise: true },
+        }),
+        this.prisma.payment.groupBy({
+          by: ['method', 'status'],
+          _count: { _all: true },
+          _sum: { amountPaise: true },
+        }),
+        this.prisma.refund.aggregate({
+          where: { status: RefundStatus.PROCESSED },
+          _sum: { amountPaise: true },
+          _count: { _all: true },
+        }),
+        this.prisma.partnerEarning.aggregate({
+          _sum: {
+            grossAmountPaise: true,
+            commissionPaise: true,
+            netAmountPaise: true,
+          },
+        }),
+        this.prisma.supportTicket.groupBy({
+          by: ['status'],
+          _count: { _all: true },
+        }),
+      ]);
+
+    const successfulPaymentsPaise = paymentsByMethod
+      .filter((p) => p.status === PaymentStatus.SUCCESS)
+      .reduce((sum, p) => sum + (p._sum.amountPaise || 0), 0);
+
+    return {
+      ordersByStatus: ordersByStatus.map((row) => ({
+        status: row.status,
+        count: row._count._all,
+        totalPaise: row._sum.fareTotalPaise || 0,
+      })),
+      paymentsByMethod: paymentsByMethod.map((row) => ({
+        method: row.method,
+        status: row.status,
+        count: row._count._all,
+        totalPaise: row._sum.amountPaise || 0,
+      })),
+      totals: {
+        successfulPaymentsPaise,
+        refundedPaise: refundsAgg._sum.amountPaise || 0,
+        refundCount: refundsAgg._count._all,
+        grossDeliveredPaise: earningsAgg._sum.grossAmountPaise || 0,
+        platformCommissionPaise: earningsAgg._sum.commissionPaise || 0,
+        partnerNetPaise: earningsAgg._sum.netAmountPaise || 0,
+      },
+      supportTicketsByStatus: ticketCounts.map((row) => ({
+        status: row.status,
+        count: row._count._all,
+      })),
+    };
   }
 }

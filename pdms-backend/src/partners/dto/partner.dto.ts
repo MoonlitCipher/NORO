@@ -1,4 +1,4 @@
-import { IsBoolean, IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, Matches } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { DocumentType, VehicleType } from '@prisma/client';
 
@@ -69,4 +69,18 @@ export class CompleteDeliveryDto {
   @IsOptional()
   @IsString()
   notes?: string;
+}
+
+export class UpdateBankDetailsDto {
+  @ApiProperty({ example: '918273645012' })
+  @IsNotEmpty()
+  @IsString()
+  @Matches(/^[0-9]{6,20}$/, { message: 'Bank account number must be 6-20 digits' })
+  bankAccountNumber: string;
+
+  @ApiProperty({ example: 'HDFC0001234' })
+  @IsNotEmpty()
+  @IsString()
+  @Matches(/^[A-Z]{4}0[A-Z0-9]{6}$/, { message: 'Invalid IFSC code format' })
+  bankIfsc: string;
 }

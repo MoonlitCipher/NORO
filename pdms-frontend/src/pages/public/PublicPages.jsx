@@ -1,17 +1,9 @@
-import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Package,
   Truck,
   ShieldCheck,
   Clock,
-  MapPin,
-  ArrowRight,
-  HelpCircle,
-  FileText,
-  Mail,
-  Phone,
-  CheckCircle2,
 } from 'lucide-react';
 
 export function PublicNavbar() {

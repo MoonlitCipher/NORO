@@ -139,14 +139,32 @@ function Addresses() {
               required
             />
 
+            <label className="field-label">City</label>
+            <input
+              type="text"
+              style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd", marginBottom: "12px" }}
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              required
+            />
+
             <label className="field-label">Postal Code</label>
             <input
               type="text"
-              style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd", marginBottom: "16px" }}
+              style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd", marginBottom: "12px" }}
               value={postalCode}
               onChange={(e) => setPostalCode(e.target.value)}
               required
             />
+
+            <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", marginBottom: "16px", cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                checked={isDefault}
+                onChange={(e) => setIsDefault(e.target.checked)}
+              />
+              Set as default address
+            </label>
 
             <button className="continue-btn" type="submit" disabled={submitting}>
               {submitting ? "Saving..." : "Save Address"}

@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ArrowUpRight,
+  BarChart3,
   CreditCard,
+  Headphones,
   Loader2,
+  LogOut,
   MapPin,
   Package,
   RefreshCw,
   Sliders,
+  UserCheck,
   Users,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -50,6 +54,34 @@ const modules = [
     href: "/admin/settlements",
     tone: "green",
   },
+  {
+    title: "Customers",
+    description: "Directory and account status management",
+    icon: UserCheck,
+    href: "/admin/customers",
+    tone: "blue",
+  },
+  {
+    title: "Payments & refunds",
+    description: "Inspect transactions and process refunds",
+    icon: CreditCard,
+    href: "/admin/payments",
+    tone: "green",
+  },
+  {
+    title: "Support tickets",
+    description: "Respond to customer and partner inquiries",
+    icon: Headphones,
+    href: "/admin/support",
+    tone: "amber",
+  },
+  {
+    title: "Reports & audit logs",
+    description: "Revenue analytics and system audit trail",
+    icon: BarChart3,
+    href: "/admin/reports",
+    tone: "purple",
+  },
 ];
 
 const numberFormat = new Intl.NumberFormat("en-IN");
@@ -59,7 +91,7 @@ const formatRupees = (value) =>
 
 function AdminDashboard() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -80,6 +112,13 @@ function AdminDashboard() {
   useEffect(() => {
     loadMetrics();
   }, [loadMetrics]);
+
+  const handleLogout = async () => {
+    if (confirm("Sign out of Operations Console?")) {
+      await logout();
+      navigate("/admin/login");
+    }
+  };
 
   const metrics = data?.metrics;
   const cards = [
@@ -123,7 +162,28 @@ function AdminDashboard() {
           <h1>Admin dashboard</h1>
           <p>Monitor deliveries, partners and revenue.</p>
         </div>
-        <span className="admin-dashboard__role">{user?.role || "ADMIN"}</span>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <span className="admin-dashboard__role">{user?.role || "ADMIN"}</span>
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Sign Out"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "8px 12px",
+              borderRadius: "999px",
+              border: "1px solid #171717",
+              background: "#fff",
+              color: "#171717",
+              fontSize: "12px",
+              fontWeight: "700",
+            }}
+          >
+            <LogOut size={14} /> Logout
+          </button>
+        </div>
       </header>
 
       <main className="admin-dashboard__main">

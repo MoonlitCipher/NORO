@@ -13,8 +13,11 @@ import { OrdersService } from './orders.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { CancelOrderDto } from './dto/cancel-order.dto';
 import { OrderQueryDto } from './dto/order-query.dto';
+import { CreateReviewDto } from './dto/create-review.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
+import { Roles } from '../common/decorators/roles.decorator';
+import { RolesGuard } from '../common/guards/roles.guard';
 import { Role } from '@prisma/client';
 
 @ApiTags('Orders')
@@ -69,5 +72,28 @@ export class OrdersController {
     @Body() dto: CancelOrderDto,
   ) {
     return this.ordersService.cancelOrder(id, customerId, dto, role);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(RolesGuard)
+  @Roles(Role.CUSTOMER)
+  @Post(':id/review')
+  @ApiOperation({ summary: 'Submit delivery rating and review for a completed order' })
+  async submitReview(
+    @Param('id') id: string,
+    @CurrentUser('id') customerId: string,
+    @Body() dto: CreateReviewDto,
+  ) {
+    return this.ordersService.submitReview(id, customerId, dto);
+  }
+
+  @ApiBearerAuth()
+  @Get(':id/review')
+  @ApiOperation({ summary: 'Get delivery review for an order' })
+  async getReview(
+    @Param('id') id: string,
+    @CurrentUser() user: { id: string; role: Role },
+  ) {
+    return this.ordersService.getReview(id, user);
   }
 }

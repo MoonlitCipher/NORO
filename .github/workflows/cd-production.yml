@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
   deploy-production:
@@ -20,15 +21,94 @@ jobs:
     environment:
       name: production
       url: https://noro.delivery
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Verify Release Requirements
+      - name: Resolve release version
+        id: meta
+        env:
+          INPUT_VERSION: ${{ inputs.release_version }}
+          REF_NAME: ${{ github.ref_name }}
+          GITHUB_REPOSITORY_NAME: ${{ github.repository }}
         run: |
-          echo "Verifying release tag: ${{ github.ref_name || inputs.release_version }}"
-          echo "Approval gate verified."
-          echo "Executing zero-downtime production deployment..."
+          VERSION="${INPUT_VERSION:-$REF_NAME}"
+          REPO_LOWER=$(printf '%s' "$GITHUB_REPOSITORY_NAME" | tr '[:upper:]' '[:lower:]')
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "repo=${REPO_LOWER}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Backend release container
+        uses: docker/build-push-action@v6
+        with:
+          context: pdms-backend
+          push: true
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.repo }}-backend:latest
+            ghcr.io/${{ steps.meta.outputs.repo }}-backend:${{ steps.meta.outputs.version }}
+
+      - name: Build and push Frontend release container
+        uses: docker/build-push-action@v6
+        with:
+          context: pdms-frontend
+          push: true
+          build-args: |
+            VITE_API_BASE_URL=${{ vars.PROD_API_BASE_URL || '/api/v1' }}
+            VITE_WS_URL=${{ vars.PROD_WS_URL || '' }}
+            VITE_BASE_PATH=/
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.repo }}-frontend:latest
+            ghcr.io/${{ steps.meta.outputs.repo }}-frontend:${{ steps.meta.outputs.version }}
+
+      - name: Deploy to production host over SSH (when configured)
+        if: secrets.DEPLOY_SSH_KEY != '' && vars.PROD_DEPLOY_HOST != ''
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ vars.PROD_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER || 'deploy' }}
+          DEPLOY_PATH: ${{ vars.PROD_DEPLOY_PATH || '/opt/noro' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/id_deploy "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "cd \"${DEPLOY_PATH}\" && docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d --remove-orphans"
+
+      - name: Trigger production deploy webhook (when configured)
+        if: secrets.PROD_DEPLOY_WEBHOOK_URL != ''
+        env:
+          WEBHOOK_URL: ${{ secrets.PROD_DEPLOY_WEBHOOK_URL }}
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          PAYLOAD=$(printf '{"environment":"production","version":"%s"}' "$RELEASE_VERSION")
+          curl -fsSL -X POST "$WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD"
+
+      - name: Verify production health endpoint (when configured)
+        if: vars.PROD_HEALTHCHECK_URL != ''
+        env:
+          HEALTHCHECK_URL: ${{ vars.PROD_HEALTHCHECK_URL }}
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsSL "$HEALTHCHECK_URL"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Production health check failed"
+          exit 1
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

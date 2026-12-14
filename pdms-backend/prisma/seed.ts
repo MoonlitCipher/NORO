@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { PrismaClient, Role, UserStatus, KycStatus, DocumentType, DocumentStatus, VehicleType, DeliverySpeed, PackageType, OrderStatus, DeliveryEventType, PaymentMethod, PaymentStatus, EarningStatus, NotificationType } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 

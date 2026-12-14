@@ -243,3 +243,54 @@ html.lp-lock #root{
   .lp.lp-anim .lp-ctas .lp-btn{opacity:1}
   .lp *{transition:none!important;animation:none!important}
 }
+
+.lp-nav{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+}
+
+.lp-links{
+  display:flex;
+  align-items:center;
+  gap:16px;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  position:relative;
+  z-index:5;
+}
+
+.lp-links a{
+  color:rgba(255,255,255,0.82);
+  text-decoration:none;
+  font-size:13px;
+  font-weight:600;
+  transition:color 150ms ease;
+}
+
+.lp-links a:hover{
+  color:#ffd21f;
+}
+
+.lp-secondary{
+  padding:0 22px;
+  border:1px solid rgba(255,255,255,0.34);
+  background:rgba(15,15,15,0.55);
+  color:#fff;
+  backdrop-filter:blur(6px);
+}
+
+.lp-secondary:hover{
+  border-color:#ffd21f;
+  color:#ffd21f;
+}
+
+@media (max-width:768px){
+  .lp-links{
+    gap:10px;
+  }
+  .lp-links a{
+    font-size:12px;
+  }
+}

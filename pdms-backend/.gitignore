@@ -1,6 +1,7 @@
 # compiled output
-dist
-coverage
+/dist
+/coverage
+/uploads/
 
 # dependencies
 node_modules

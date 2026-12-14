@@ -13,10 +13,25 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { TrackingService } from './tracking.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { Role } from '@prisma/client';
+import {
+  getAllowedOrigins,
+  getSecuritySecret,
+  isOriginAllowed,
+} from '../common/config/security.config';
 
 @WebSocketGateway({
   cors: {
-    origin: '*',
+    origin: (origin, callback) => {
+      const isProd = process.env.NODE_ENV === 'production';
+      const allowed = getAllowedOrigins();
+      if (isOriginAllowed(origin, allowed, isProd)) {
+        callback(null, true);
+      } else {
+        callback(new Error(`Origin ${origin} not allowed by WebSocket CORS policy`), false);
+      }
+    },
+    credentials: true,
   },
   namespace: '/tracking',
 })
@@ -41,7 +56,8 @@ export class TrackingGateway implements OnGatewayConnection, OnGatewayDisconnect
 
       if (token) {
         const payload = this.jwtService.verify(token, {
-          secret: this.configService.get<string>(
+          secret: getSecuritySecret(
+            this.configService,
             'JWT_SECRET',
             'super_secret_jwt_access_token_key_for_nextus_pdms_2026_dev',
           ),
@@ -64,8 +80,40 @@ export class TrackingGateway implements OnGatewayConnection, OnGatewayDisconnect
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { orderId: string; trackingNumber?: string },
   ) {
-    const orderId = data.orderId;
+    const orderId = data?.orderId;
     if (!orderId) return { error: 'orderId is required' };
+
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, customerId: true, partnerId: true, trackingNumber: true },
+    });
+
+    if (!order) {
+      return { error: 'Order not found' };
+    }
+
+    const user = client.data?.user;
+    let authorized = false;
+
+    if (user?.role === Role.ADMIN || user?.role === Role.OPERATIONS) {
+      authorized = true;
+    } else if (user?.role === Role.CUSTOMER && order.customerId === user.sub) {
+      authorized = true;
+    } else if (user?.role === Role.PARTNER && order.partnerId) {
+      const partner = await this.prisma.partnerProfile.findUnique({
+        where: { userId: user.sub },
+        select: { id: true },
+      });
+      if (partner && partner.id === order.partnerId) {
+        authorized = true;
+      }
+    } else if (data?.trackingNumber && data.trackingNumber === order.trackingNumber) {
+      authorized = true;
+    }
+
+    if (!authorized) {
+      return { error: 'Unauthorized to join order tracking room' };
+    }
 
     const room = `order:${orderId}`;
     client.join(room);

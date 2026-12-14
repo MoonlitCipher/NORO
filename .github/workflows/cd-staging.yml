@@ -7,16 +7,93 @@ on:
 
 permissions:
   contents: read
+  packages: write
 
 jobs:
   deploy-staging:
     runs-on: ubuntu-latest
     environment: staging
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Deployment Simulation / Staging Deployment Hook
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Lowercase repository owner and name for image tags
+        id: repo
+        env:
+          GITHUB_REPOSITORY_NAME: ${{ github.repository }}
         run: |
-          echo "Deploying NORO build to staging environment..."
-          echo "Verifying health check on staging..."
+          REPO_LOWER=$(printf '%s' "$GITHUB_REPOSITORY_NAME" | tr '[:upper:]' '[:lower:]')
+          echo "name=${REPO_LOWER}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push Backend container image
+        uses: docker/build-push-action@v6
+        with:
+          context: pdms-backend
+          push: true
+          tags: |
+            ghcr.io/${{ steps.repo.outputs.name }}-backend:staging
+            ghcr.io/${{ steps.repo.outputs.name }}-backend:staging-${{ github.sha }}
+
+      - name: Build and push Frontend container image
+        uses: docker/build-push-action@v6
+        with:
+          context: pdms-frontend
+          push: true
+          build-args: |
+            VITE_API_BASE_URL=${{ vars.STAGING_API_BASE_URL || '/api/v1' }}
+            VITE_WS_URL=${{ vars.STAGING_WS_URL || '' }}
+            VITE_BASE_PATH=/
+          tags: |
+            ghcr.io/${{ steps.repo.outputs.name }}-frontend:staging
+            ghcr.io/${{ steps.repo.outputs.name }}-frontend:staging-${{ github.sha }}
+
+      - name: Deploy to staging host over SSH (when configured)
+        if: secrets.DEPLOY_SSH_KEY != '' && vars.STAGING_DEPLOY_HOST != ''
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ vars.STAGING_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER || 'deploy' }}
+          DEPLOY_PATH: ${{ vars.STAGING_DEPLOY_PATH || '/opt/noro' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/id_deploy "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "cd \"${DEPLOY_PATH}\" && docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d --remove-orphans"
+
+      - name: Trigger staging deploy webhook (when configured)
+        if: secrets.STAGING_DEPLOY_WEBHOOK_URL != ''
+        env:
+          WEBHOOK_URL: ${{ secrets.STAGING_DEPLOY_WEBHOOK_URL }}
+          DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          PAYLOAD=$(printf '{"environment":"staging","sha":"%s"}' "$DEPLOY_SHA")
+          curl -fsSL -X POST "$WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD"
+
+      - name: Verify staging health endpoint (when configured)
+        if: vars.STAGING_HEALTHCHECK_URL != ''
+        env:
+          HEALTHCHECK_URL: ${{ vars.STAGING_HEALTHCHECK_URL }}
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsSL "$HEALTHCHECK_URL"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Staging health check failed"
+          exit 1

@@ -138,6 +138,17 @@ function PartnerRegister() {
             <option value="VAN">Delivery Van</option>
           </select>
 
+          <label>Vehicle Make & Model</label>
+          <div className="auth-input">
+            <Truck size={20} />
+            <input
+              type="text"
+              placeholder="e.g. Honda Activa"
+              value={makeModel}
+              onChange={(e) => setMakeModel(e.target.value)}
+            />
+          </div>
+
           <label>License Plate Number</label>
           <div className="auth-input">
             <Truck size={20} />

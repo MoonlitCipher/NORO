@@ -7,7 +7,7 @@ import {
   Min,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { DeliverySpeed, PackageType, PaymentMethod } from '@prisma/client';
+import { DeliverySpeed, PackageType, PaymentMethod, VehicleType } from '@prisma/client';
 
 export class CreateOrderDto {
   @ApiProperty({ example: 'Parvathipuram, Nagercoil' })
@@ -73,6 +73,11 @@ export class CreateOrderDto {
   @ApiProperty({ enum: DeliverySpeed, example: DeliverySpeed.EXPRESS })
   @IsEnum(DeliverySpeed)
   deliverySpeed: DeliverySpeed;
+
+  @ApiProperty({ enum: VehicleType, example: VehicleType.BIKE, required: false })
+  @IsOptional()
+  @IsEnum(VehicleType)
+  vehicleType?: VehicleType;
 
   @ApiProperty({ enum: PackageType, example: PackageType.SMALL_PARCEL })
   @IsEnum(PackageType)

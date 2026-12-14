@@ -10,10 +10,10 @@ import { useAuth } from "../../context/AuthContext";
 
 function AdminLogin() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, logout } = useAuth();
 
-  const [identifier, setIdentifier] = useState("9876500000");
-  const [password, setPassword] = useState("Admin@123456");
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -25,6 +25,7 @@ function AdminLogin() {
     try {
       const res = await login(identifier, password);
       if (res.user.role !== "ADMIN" && res.user.role !== "OPERATIONS") {
+        await logout();
         setError("Access restricted. This account does not possess administrator privileges.");
         return;
       }
@@ -89,6 +90,20 @@ function AdminLogin() {
               required
             />
           </div>
+
+          {import.meta.env.DEV && (
+            <div className="forgot-row">
+              <button
+                type="button"
+                onClick={() => {
+                  setIdentifier("9876500000");
+                  setPassword("Admin@123456");
+                }}
+              >
+                Use Dev Demo Admin
+              </button>
+            </div>
+          )}
 
           <button className="auth-btn" type="submit" disabled={loading}>
             {loading ? "Authenticating..." : "Sign In to Console"}

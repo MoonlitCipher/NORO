@@ -186,8 +186,8 @@ main {
 }
 
 .hero-content {
-  width: 64%;
-  padding: 28px 10px 24px 24px;
+  width: 100%;
+  padding: 28px 24px 24px;
   position: relative;
   z-index: 2;
 }
@@ -241,8 +241,6 @@ main {
   overflow: hidden;
   box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
 }
-
-.hero-delivery-photo { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
 
 .parcel-box {
   width: 88px;

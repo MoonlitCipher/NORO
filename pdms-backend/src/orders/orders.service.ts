@@ -1,8 +1,10 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   DeliveryEventType,
@@ -13,13 +15,17 @@ import {
   PaymentStatus,
   RefundStatus,
   Role,
+  VehicleType,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PricingService } from '../pricing/pricing.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { CancelOrderDto } from './dto/cancel-order.dto';
 import { OrderQueryDto } from './dto/order-query.dto';
+import { CreateReviewDto } from './dto/create-review.dto';
 import { AuditService } from '../audit/audit.service';
+import { RazorpayProvider } from '../payments/providers/razorpay.provider';
+import { DispatchService } from '../dispatch/dispatch.service';
 
 @Injectable()
 export class OrdersService {
@@ -27,6 +33,8 @@ export class OrdersService {
     private prisma: PrismaService,
     private pricingService: PricingService,
     private auditService: AuditService,
+    @Optional() private razorpayProvider?: RazorpayProvider,
+    @Optional() private dispatchService?: DispatchService,
   ) {}
 
   private async generateTrackingNumber(): Promise<string> {
@@ -54,6 +62,7 @@ export class OrdersService {
     }
 
     // Server-side verified fare calculation
+    const vehicleType = dto.vehicleType || VehicleType.BIKE;
     const quote = await this.pricingService.calculateQuote({
       pickupAddress: dto.pickupAddress,
       dropAddress: dto.dropAddress,
@@ -62,6 +71,7 @@ export class OrdersService {
       dropLat: dto.dropLat,
       dropLng: dto.dropLng,
       deliverySpeed: dto.deliverySpeed,
+      vehicleType,
       packageType: dto.packageType,
       packageWeightKg: dto.packageWeightKg,
       distanceKm: undefined,
@@ -75,6 +85,7 @@ export class OrdersService {
           trackingNumber,
           customerId,
           status: OrderStatus.PLACED,
+          vehicleType,
           deliverySpeed: dto.deliverySpeed,
           pickupAddress: dto.pickupAddress,
           pickupCity: dto.pickupCity || 'Nagercoil',
@@ -109,21 +120,17 @@ export class OrdersService {
               longitude: dto.pickupLng ?? 77.4119,
             },
           },
-          ...(dto.paymentMethod
+          // Online payments are initialized as PENDING via POST /payments/intent
+          ...(dto.paymentMethod === PaymentMethod.CASH
             ? {
                 payments: {
                   create: {
                     amountPaise: quote.totalFarePaise,
                     currency: 'INR',
-                    method: dto.paymentMethod,
-                    status:
-                      dto.paymentMethod === PaymentMethod.CASH
-                        ? PaymentStatus.PENDING
-                        : PaymentStatus.SUCCESS,
-                    provider: 'RAZORPAY',
+                    method: PaymentMethod.CASH,
+                    status: PaymentStatus.PENDING,
+                    provider: 'CASH',
                     idempotencyKey: dto.idempotencyKey || `pay-${Date.now()}-${trackingNumber}`,
-                    paidAt:
-                      dto.paymentMethod !== PaymentMethod.CASH ? new Date() : undefined,
                   },
                 },
               }
@@ -156,6 +163,10 @@ export class OrdersService {
       entityId: order.id,
       details: { trackingNumber, totalFare: quote.totalFareRupees },
     });
+
+    if (this.dispatchService) {
+      await this.dispatchService.offerOrderToNearbyPartners(order.id).catch(() => undefined);
+    }
 
     return order;
   }
@@ -236,6 +247,7 @@ export class OrdersService {
         events: { orderBy: { createdAt: 'asc' } },
         trackingPoints: { orderBy: { recordedAt: 'asc' }, take: 50 },
         payments: { include: { refunds: true } },
+        review: true,
       },
     });
 
@@ -260,18 +272,67 @@ export class OrdersService {
     return order;
   }
 
+  private maskAddressForPublic(address: string, city: string): string {
+    if (!address) return city;
+    const parts = address
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length <= 1) return city || address;
+    return parts.slice(-2).join(', ');
+  }
+
   async getOrderByTrackingNumber(trackingNumber: string) {
     const order = await this.prisma.order.findUnique({
       where: { trackingNumber },
-      include: {
+      select: {
+        id: true,
+        trackingNumber: true,
+        status: true,
+        vehicleType: true,
+        deliverySpeed: true,
+        pickupAddress: true,
+        pickupCity: true,
+        pickupLat: true,
+        pickupLng: true,
+        dropAddress: true,
+        dropCity: true,
+        dropLat: true,
+        dropLng: true,
+        estimatedDurationMins: true,
+        distanceKm: true,
+        createdAt: true,
+        pickupTime: true,
+        deliveredAt: true,
         partner: {
-          include: {
-            user: { select: { id: true, name: true, phone: true } },
-            vehicles: true,
+          select: {
+            rating: true,
+            totalDeliveries: true,
+            user: { select: { name: true } },
+            vehicles: { select: { vehicleType: true, make: true, model: true } },
           },
         },
-        events: { orderBy: { createdAt: 'asc' } },
-        trackingPoints: { orderBy: { recordedAt: 'desc' }, take: 10 },
+        events: {
+          orderBy: { createdAt: 'asc' },
+          select: {
+            id: true,
+            eventType: true,
+            title: true,
+            description: true,
+            createdAt: true,
+          },
+        },
+        trackingPoints: {
+          orderBy: { recordedAt: 'desc' },
+          take: 10,
+          select: {
+            latitude: true,
+            longitude: true,
+            speed: true,
+            heading: true,
+            recordedAt: true,
+          },
+        },
       },
     });
 
@@ -279,13 +340,17 @@ export class OrdersService {
       throw new NotFoundException(`Order with tracking number ${trackingNumber} not found`);
     }
 
-    return order;
+    return {
+      ...order,
+      pickupAddress: this.maskAddressForPublic(order.pickupAddress, order.pickupCity),
+      dropAddress: this.maskAddressForPublic(order.dropAddress, order.dropCity),
+    };
   }
 
   async cancelOrder(id: string, customerId: string, dto: CancelOrderDto, role: Role) {
     const order = await this.prisma.order.findUnique({
       where: { id },
-      include: { payments: true },
+      include: { payments: { include: { refunds: true } } },
     });
 
     if (!order) {
@@ -311,6 +376,29 @@ export class OrdersService {
       );
     }
 
+    const gatewayRefunds = new Map<string, { amountPaise: number; referenceNumber: string }>();
+    for (const payment of order.payments) {
+      if (payment.status !== PaymentStatus.SUCCESS) continue;
+
+      const alreadyRefundedPaise = (payment.refunds || [])
+        .filter((r) => r.status !== RefundStatus.FAILED)
+        .reduce((sum, r) => sum + r.amountPaise, 0);
+      const remainingPaise = Math.max(0, payment.amountPaise - alreadyRefundedPaise);
+      if (remainingPaise === 0) continue;
+
+      let referenceNumber = `REF-${Date.now()}`;
+      if (payment.method !== PaymentMethod.CASH && payment.providerTxnId && this.razorpayProvider) {
+        const gatewayRefund = await this.razorpayProvider.refund({
+          providerPaymentId: payment.providerTxnId,
+          amountPaise: remainingPaise,
+          reason: `Order cancelled: ${dto.reason}`,
+        });
+        referenceNumber = gatewayRefund.gatewayRefundId;
+      }
+
+      gatewayRefunds.set(payment.id, { amountPaise: remainingPaise, referenceNumber });
+    }
+
     const cancelledOrder = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.order.update({
         where: { id },
@@ -330,15 +418,16 @@ export class OrdersService {
 
       // Auto-refund successful payments
       for (const payment of order.payments) {
-        if (payment.status === PaymentStatus.SUCCESS) {
+        const refundPlan = gatewayRefunds.get(payment.id);
+        if (payment.status === PaymentStatus.SUCCESS && refundPlan) {
           await tx.refund.create({
             data: {
               paymentId: payment.id,
               orderId: order.id,
-              amountPaise: payment.amountPaise,
+              amountPaise: refundPlan.amountPaise,
               reason: `Order cancelled: ${dto.reason}`,
               status: RefundStatus.PROCESSED,
-              referenceNumber: `REF-${Date.now()}`,
+              referenceNumber: refundPlan.referenceNumber,
               processedAt: new Date(),
             },
           });
@@ -393,10 +482,14 @@ export class OrdersService {
     // Valid state transitions
     const validTransitions: Record<OrderStatus, OrderStatus[]> = {
       [OrderStatus.PLACED]: [OrderStatus.ASSIGNED, OrderStatus.CANCELLED],
-      [OrderStatus.ASSIGNED]: [OrderStatus.PICKUP_IN_PROGRESS, OrderStatus.CANCELLED],
+      [OrderStatus.ASSIGNED]: [
+        OrderStatus.PICKUP_IN_PROGRESS,
+        OrderStatus.PICKED_UP,
+        OrderStatus.CANCELLED,
+      ],
       [OrderStatus.PICKUP_IN_PROGRESS]: [OrderStatus.PICKED_UP, OrderStatus.CANCELLED],
       [OrderStatus.PICKED_UP]: [OrderStatus.IN_TRANSIT],
-      [OrderStatus.IN_TRANSIT]: [OrderStatus.OUT_FOR_DELIVERY],
+      [OrderStatus.IN_TRANSIT]: [OrderStatus.OUT_FOR_DELIVERY, OrderStatus.DELIVERED],
       [OrderStatus.OUT_FOR_DELIVERY]: [OrderStatus.DELIVERED],
       [OrderStatus.DELIVERED]: [],
       [OrderStatus.CANCELLED]: [],
@@ -477,6 +570,31 @@ export class OrdersService {
             },
           });
         }
+
+        // Complete pending Cash on Delivery payments upon delivery
+        const pendingCodPayments = (order.payments || []).filter(
+          (p) => p.method === PaymentMethod.CASH && p.status === PaymentStatus.PENDING,
+        );
+        for (const codPayment of pendingCodPayments) {
+          await tx.payment.update({
+            where: { id: codPayment.id },
+            data: {
+              status: PaymentStatus.SUCCESS,
+              providerTxnId: codPayment.providerTxnId || `CASH-${order.trackingNumber}`,
+              paidAt: new Date(),
+            },
+          });
+
+          await tx.deliveryEvent.create({
+            data: {
+              orderId: order.id,
+              partnerId: details?.partnerId || order.partnerId,
+              eventType: DeliveryEventType.PAYMENT_RECEIVED,
+              title: 'Cash Payment Collected',
+              description: `Collected ₹${codPayment.amountPaise / 100} via Cash on Delivery`,
+            },
+          });
+        }
       }
 
       const updated = await tx.order.update({
@@ -501,5 +619,82 @@ export class OrdersService {
 
       return updated;
     });
+  }
+
+  async submitReview(orderId: string, customerId: string, dto: CreateReviewDto) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: { review: true },
+    });
+
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+
+    if (order.customerId !== customerId) {
+      throw new ForbiddenException('You can only review your own deliveries');
+    }
+
+    if (order.status !== OrderStatus.DELIVERED) {
+      throw new BadRequestException('Only delivered orders can be reviewed');
+    }
+
+    if (order.review) {
+      throw new ConflictException('A review has already been submitted for this order');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const review = await tx.deliveryReview.create({
+        data: {
+          orderId: order.id,
+          customerId,
+          partnerId: order.partnerId,
+          rating: dto.rating,
+          comment: dto.comment?.trim() || null,
+        },
+      });
+
+      if (order.partnerId) {
+        const agg = await tx.deliveryReview.aggregate({
+          where: { partnerId: order.partnerId },
+          _avg: { rating: true },
+        });
+        if (agg._avg.rating !== null) {
+          await tx.partnerProfile.update({
+            where: { id: order.partnerId },
+            data: { rating: Number(agg._avg.rating.toFixed(2)) },
+          });
+        }
+      }
+
+      return review;
+    });
+  }
+
+  async getReview(orderId: string, user: { id: string; role: Role }) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: { review: true },
+    });
+
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+
+    if (user.role === Role.CUSTOMER && order.customerId !== user.id) {
+      throw new ForbiddenException('Access denied');
+    }
+
+    if (user.role === Role.PARTNER) {
+      const partner = await this.prisma.partnerProfile.findUnique({
+        where: { userId: user.id },
+        select: { id: true },
+      });
+      if (!partner || order.partnerId !== partner.id) {
+        throw new ForbiddenException('Access denied');
+      }
+    }
+
+    return order.review;
   }
 }

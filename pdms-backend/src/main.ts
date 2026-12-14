@@ -1,23 +1,48 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import * as express from 'express';
+import * as fs from 'fs';
+import * as path from 'path';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
+import { securityHeadersMiddleware } from './common/middleware/security-headers.middleware';
+import { getAllowedOrigins, isOriginAllowed } from './common/config/security.config';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { rawBody: true });
 
+  const isProd = process.env.NODE_ENV === 'production';
   const port = process.env.PORT || 3000;
   const apiPrefix = process.env.API_PREFIX || '/api/v1';
+
+  // Harden HTTP headers and disable framework signature
+  const expressApp = app.getHttpAdapter().getInstance();
+  expressApp.disable('x-powered-by');
+  app.use(securityHeadersMiddleware(isProd));
+
+  // Serve uploaded KYC & POD files safely
+  const uploadDir = path.resolve(
+    process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads'),
+  );
+  fs.mkdirSync(uploadDir, { recursive: true });
+  app.use('/uploads', express.static(uploadDir));
 
   // Global prefix
   app.setGlobalPrefix(apiPrefix.replace(/^\//, ''));
 
   // CORS configuration
+  const allowedOrigins = getAllowedOrigins();
   app.enableCors({
-    origin: '*',
+    origin: (origin, callback) => {
+      if (isOriginAllowed(origin, allowedOrigins, isProd)) {
+        callback(null, true);
+      } else {
+        callback(new Error(`Origin ${origin} not allowed by CORS policy`), false);
+      }
+    },
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     credentials: true,
   });
@@ -26,7 +51,7 @@ async function bootstrap() {
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
-      forbidNonWhitelisted: false,
+      forbidNonWhitelisted: true,
       transform: true,
     }),
   );
@@ -55,8 +80,8 @@ async function bootstrap() {
   });
 
   await app.listen(port, '0.0.0.0');
-  logger.log(`🚀 NORO PDMS Backend running on http://localhost:${port}/${apiPrefix.replace(/^\//, '')}`);
-  logger.log(`📖 Swagger API documentation available at http://localhost:${port}/api/docs`);
+  logger.log(`NORO PDMS Backend running on http://localhost:${port}/${apiPrefix.replace(/^\//, '')}`);
+  logger.log(`Swagger API documentation available at http://localhost:${port}/api/docs`);
 }
 
 bootstrap();

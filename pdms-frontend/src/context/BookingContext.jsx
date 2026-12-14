@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+/* eslint-disable react-refresh/only-export-components */
+import { createContext, useCallback, useContext, useState, useEffect } from 'react';
 
 const defaultBooking = {
   pickupAddress: 'Parvathipuram, Nagercoil',
@@ -7,13 +8,19 @@ const defaultBooking = {
   pickupLng: 77.4119,
   dropLat: 8.1804,
   dropLng: 77.4334,
+  pickupContactName: '',
+  pickupContactPhone: '',
+  dropContactName: '',
+  dropContactPhone: '',
+  vehicleType: 'BIKE',
   deliverySpeed: 'EXPRESS',
   packageType: 'SMALL_PARCEL',
   packageWeightKg: 1.0,
-  packageDescription: 'Electronics & documents',
-  specialInstructions: 'Handle with care',
+  packageDescription: '',
+  specialInstructions: '',
   quote: null,
   order: null,
+  paymentIdempotencyKey: null,
 };
 
 const BookingContext = createContext(null);
@@ -22,7 +29,7 @@ export function BookingProvider({ children }) {
   const [booking, setBooking] = useState(() => {
     try {
       const saved = sessionStorage.getItem('noro_booking') || sessionStorage.getItem('nextus_booking');
-      return saved ? JSON.parse(saved) : defaultBooking;
+      return saved ? { ...defaultBooking, ...JSON.parse(saved) } : defaultBooking;
     } catch {
       return defaultBooking;
     }
@@ -36,15 +43,15 @@ export function BookingProvider({ children }) {
     }
   }, [booking]);
 
-  const updateBooking = (fields) => {
+  const updateBooking = useCallback((fields) => {
     setBooking((prev) => ({ ...prev, ...fields }));
-  };
+  }, []);
 
-  const resetBooking = () => {
+  const resetBooking = useCallback(() => {
     setBooking(defaultBooking);
     sessionStorage.removeItem('noro_booking');
     sessionStorage.removeItem('nextus_booking');
-  };
+  }, []);
 
   return (
     <BookingContext.Provider value={{ booking, updateBooking, resetBooking }}>

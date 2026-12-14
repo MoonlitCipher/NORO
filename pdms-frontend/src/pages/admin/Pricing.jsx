@@ -1,11 +1,7 @@
 import { useState, useEffect } from "react";
 import {
   ArrowLeft,
-  Sliders,
-  DollarSign,
-  Save,
   Loader2,
-  CheckCircle,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { pricingApi } from "../../api/client";

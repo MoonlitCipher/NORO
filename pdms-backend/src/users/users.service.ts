@@ -77,14 +77,24 @@ export class UsersService {
   }
 
   async setDefaultAddress(userId: string, addressId: string) {
-    await this.prisma.address.updateMany({
-      where: { userId },
-      data: { isDefault: false },
+    const address = await this.prisma.address.findFirst({
+      where: { id: addressId, userId },
     });
 
-    return this.prisma.address.update({
-      where: { id: addressId },
-      data: { isDefault: true },
+    if (!address) {
+      throw new NotFoundException('Address not found');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      await tx.address.updateMany({
+        where: { userId },
+        data: { isDefault: false },
+      });
+
+      return tx.address.update({
+        where: { id: addressId },
+        data: { isDefault: true },
+      });
     });
   }
 }

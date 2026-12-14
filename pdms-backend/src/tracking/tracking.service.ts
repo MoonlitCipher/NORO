@@ -88,6 +88,16 @@ export class TrackingService {
       throw new ForbiddenException('Access denied');
     }
 
+    if (user.role === Role.PARTNER) {
+      const partner = await this.prisma.partnerProfile.findUnique({
+        where: { userId: user.id },
+        select: { id: true },
+      });
+      if (!partner || order.partnerId !== partner.id) {
+        throw new ForbiddenException('Access denied');
+      }
+    }
+
     return {
       orderId: order.id,
       trackingNumber: order.trackingNumber,

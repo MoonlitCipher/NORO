@@ -2,9 +2,7 @@ import { useState, useEffect } from "react";
 import {
   ArrowLeft,
   CreditCard,
-  CheckCircle,
   Loader2,
-  DollarSign,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { earningsApi } from "../../api/client";

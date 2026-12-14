@@ -3,9 +3,6 @@ import {
   ArrowLeft,
   ChevronRight,
   Truck,
-  CheckCircle,
-  Clock3,
-  XCircle,
   Loader2,
   Package,
 } from "lucide-react";

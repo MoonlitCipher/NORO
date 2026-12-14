@@ -3,39 +3,38 @@ import {
   Truck,
   Power,
   Package,
-  DollarSign,
   Clock3,
   ChevronRight,
   ShieldCheck,
-  MapPin,
-  Loader2,
-  AlertCircle,
+  Bell,
+  User,
+  LogOut,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { partnerApi, earningsApi } from "../../api/client";
+import { partnerApi, earningsApi, notificationsApi } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 
 function PartnerHome() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
 
   const [profile, setProfile] = useState(null);
   const [activeJob, setActiveJob] = useState(null);
   const [availableCount, setAvailableCount] = useState(0);
   const [earnings, setEarnings] = useState(null);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [isOnline, setIsOnline] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState(false);
 
   useEffect(() => {
     async function loadData() {
-      setLoading(true);
       try {
-        const [prof, active, available, earn] = await Promise.all([
+        const [prof, active, available, earn, notifs] = await Promise.all([
           partnerApi.getProfile().catch(() => null),
           partnerApi.getActiveJob().catch(() => null),
           partnerApi.getAvailableJobs().catch(() => []),
           earningsApi.getMyEarnings().catch(() => null),
+          notificationsApi.getAll().catch(() => []),
         ]);
 
         if (prof) {
@@ -45,10 +44,9 @@ function PartnerHome() {
         setActiveJob(active);
         setAvailableCount(available?.length || 0);
         setEarnings(earn);
+        setUnreadCount((notifs || []).filter((n) => !n.isRead).length);
       } catch (e) {
         console.warn("Failed to load partner dashboard data", e);
-      } finally {
-        setLoading(false);
       }
     }
 
@@ -68,42 +66,69 @@ function PartnerHome() {
     }
   };
 
-  const partnerName = profile?.user?.name || user?.name || "Raj Kumar";
-  const vehicle = profile?.vehicles?.[0];
+  const handleLogout = async () => {
+    if (confirm("Log out of partner portal?")) {
+      await logout();
+      navigate("/partner/login");
+    }
+  };
+
+  const partnerName = profile?.user?.name || user?.name || "Partner";
 
   return (
     <div className="app">
-      {/* HEADER */}
       <header className="page-header" style={{ justifyContent: "space-between" }}>
         <div>
           <h1>Partner Dashboard</h1>
           <p>Welcome, {partnerName}</p>
         </div>
 
-        <button
-          onClick={handleToggleOnline}
-          disabled={toggling}
-          style={{
-            background: isOnline ? "#22c55e" : "#ef4444",
-            color: "#fff",
-            border: "none",
-            borderRadius: "20px",
-            padding: "8px 16px",
-            display: "flex",
-            alignItems: "center",
-            gap: "6px",
-            fontWeight: "bold",
-            fontSize: "13px",
-            cursor: "pointer",
-          }}
-        >
-          <Power size={16} />
-          {toggling ? "Updating..." : isOnline ? "ONLINE" : "OFFLINE"}
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <button
+            type="button"
+            onClick={() => navigate("/partner/notifications")}
+            title="Notifications"
+            style={{ position: "relative", background: "#fff", border: "1px solid #ddd", borderRadius: "10px", padding: "8px", display: "flex" }}
+          >
+            <Bell size={18} />
+            {unreadCount > 0 && (
+              <span style={{ position: "absolute", top: 4, right: 4, width: 8, height: 8, borderRadius: "50%", background: "#D4030B" }} />
+            )}
+          </button>
+
+          <button
+            onClick={handleToggleOnline}
+            disabled={toggling}
+            style={{
+              background: isOnline ? "#22c55e" : "#ef4444",
+              color: "#fff",
+              border: "none",
+              borderRadius: "20px",
+              padding: "8px 14px",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              fontWeight: "bold",
+              fontSize: "13px",
+              cursor: "pointer",
+            }}
+          >
+            <Power size={15} />
+            {toggling ? "Updating..." : isOnline ? "ONLINE" : "OFFLINE"}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Sign Out"
+            style={{ background: "#fee2e2", color: "#b91c1c", border: "none", borderRadius: "10px", padding: "8px", display: "flex" }}
+          >
+            <LogOut size={18} />
+          </button>
+        </div>
       </header>
 
       <main className="form-page" style={{ padding: "16px" }}>
-        {/* KYC STATUS BADGE IF NOT APPROVED */}
         {profile?.kycStatus !== "APPROVED" && (
           <div
             style={{
@@ -138,7 +163,6 @@ function PartnerHome() {
           </div>
         )}
 
-        {/* ACTIVE DELIVERY BANNER */}
         {activeJob ? (
           <section
             className="form-card"
@@ -149,7 +173,7 @@ function PartnerHome() {
               <span style={{ fontSize: "12px", fontWeight: "bold", color: "#D4030B", textTransform: "uppercase" }}>
                 ● Active Delivery Task
               </span>
-              <span className="status-badge">{activeJob.status.replace("_", " ")}</span>
+              <span className="status-badge">{activeJob.status.replaceAll("_", " ")}</span>
             </div>
 
             <h2 style={{ fontSize: "17px", margin: "4px 0" }}>{activeJob.trackingNumber}</h2>
@@ -187,7 +211,6 @@ function PartnerHome() {
           </section>
         )}
 
-        {/* EARNINGS SUMMARY */}
         <section
           className="form-card"
           style={{ cursor: "pointer", marginTop: "16px" }}
@@ -207,7 +230,6 @@ function PartnerHome() {
           </div>
         </section>
 
-        {/* QUICK MENU */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginTop: "16px" }}>
           <div
             className="form-card"
@@ -227,6 +249,26 @@ function PartnerHome() {
             <Clock3 size={28} color="#D4030B" style={{ margin: "0 auto 8px" }} />
             <strong style={{ display: "block" }}>Delivery History</strong>
             <small style={{ color: "#666" }}>Past deliveries</small>
+          </div>
+
+          <div
+            className="form-card"
+            style={{ textAlign: "center", cursor: "pointer", padding: "16px" }}
+            onClick={() => navigate("/partner/kyc")}
+          >
+            <ShieldCheck size={28} color="#16a34a" style={{ margin: "0 auto 8px" }} />
+            <strong style={{ display: "block" }}>KYC & Docs</strong>
+            <small style={{ color: "#666" }}>{profile?.kycStatus || "PENDING"}</small>
+          </div>
+
+          <div
+            className="form-card"
+            style={{ textAlign: "center", cursor: "pointer", padding: "16px" }}
+            onClick={() => navigate("/partner/profile")}
+          >
+            <User size={28} color="#2563eb" style={{ margin: "0 auto 8px" }} />
+            <strong style={{ display: "block" }}>Profile & Bank</strong>
+            <small style={{ color: "#666" }}>Vehicles & Payouts</small>
           </div>
         </div>
       </main>

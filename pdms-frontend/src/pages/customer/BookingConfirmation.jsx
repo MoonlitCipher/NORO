@@ -13,7 +13,7 @@ import { useBooking } from "../../context/BookingContext";
 
 function BookingConfirmation() {
   const navigate = useNavigate();
-  const { booking } = useBooking();
+  const { booking, resetBooking } = useBooking();
 
   const trackingNumber = booking.order?.trackingNumber || "PDMS-10246";
   const pickup = booking.order?.pickupAddress?.split(",")[0] || booking.pickupAddress?.split(",")[0] || "Parvathipuram";
@@ -21,6 +21,7 @@ function BookingConfirmation() {
   const fare = booking.order ? booking.order.fareTotalPaise / 100 : (booking.quote ? booking.quote.totalFareRupees : 160);
   const pkgType = booking.packageType?.replace("_", " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()) || "Small Parcel";
   const weight = booking.packageWeightKg || 1;
+  const isCod = booking.paymentMethod === "CASH";
 
   return (
     <div className="app">
@@ -96,7 +97,7 @@ function BookingConfirmation() {
 
           <div>
             <span>Payment</span>
-            <strong>Paid • ₹{fare}</strong>
+            <strong>{isCod ? `Cash on Delivery • ₹${fare}` : `Paid • ₹${fare}`}</strong>
           </div>
         </section>
 
@@ -117,7 +118,10 @@ function BookingConfirmation() {
         {/* TRACK */}
         <button
           className="continue-btn"
-          onClick={() => navigate(`/customer/track?id=${trackingNumber}`)}
+          onClick={() => {
+            resetBooking();
+            navigate(`/customer/track?id=${trackingNumber}`);
+          }}
         >
           Track Delivery
           <ArrowRight size={20} />
@@ -126,7 +130,10 @@ function BookingConfirmation() {
         {/* HOME */}
         <button
           className="home-outline-btn"
-          onClick={() => navigate("/customer")}
+          onClick={() => {
+            resetBooking();
+            navigate("/customer");
+          }}
         >
           <Home size={18} />
           Back to Home
@@ -135,7 +142,10 @@ function BookingConfirmation() {
         {/* ORDERS */}
         <button
           className="orders-link-btn"
-          onClick={() => navigate("/customer/orders")}
+          onClick={() => {
+            resetBooking();
+            navigate("/customer/orders");
+          }}
         >
           <ClipboardList size={17} />
           View My Orders

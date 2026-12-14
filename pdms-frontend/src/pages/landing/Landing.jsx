@@ -173,6 +173,15 @@ function Landing() {
           <img src={`${import.meta.env.BASE_URL}NORO.png`} alt="NORO — Delivery made easy" />
         </div>
 
+        <nav className="lp-links" aria-label="Primary navigation">
+          <Link to="/about">About</Link>
+          <Link to="/services">Services</Link>
+          <Link to="/how-it-works">How it works</Link>
+          <Link to="/faq">FAQ</Link>
+          <Link to="/customer/login">Customer Sign In</Link>
+          <Link to="/partner/login">Partner Portal</Link>
+          <Link to="/admin/login">Operations</Link>
+        </nav>
       </header>
 
       <div className="lp-inner">
@@ -195,6 +204,9 @@ function Landing() {
           <Link className="lp-btn lp-btn-lg lp-primary" to="/customer/register">
             Get Started
             <Arrow />
+          </Link>
+          <Link className="lp-btn lp-btn-lg lp-secondary" to="/customer/login">
+            Sign In
           </Link>
         </div>
       </div>

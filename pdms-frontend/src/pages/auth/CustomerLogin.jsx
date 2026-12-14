@@ -12,8 +12,8 @@ function CustomerLogin() {
   const navigate = useNavigate();
   const { login } = useAuth();
 
-  const [phone, setPhone] = useState("9876543210");
-  const [password, setPassword] = useState("Nextus@123");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -23,8 +23,14 @@ function CustomerLogin() {
     setLoading(true);
 
     try {
-      await login(phone, password);
-      navigate("/customer");
+      const res = await login(phone, password);
+      if (res.user?.role === "PARTNER") {
+        navigate("/partner");
+      } else if (res.user?.role === "ADMIN" || res.user?.role === "OPERATIONS") {
+        navigate("/admin");
+      } else {
+        navigate("/customer");
+      }
     } catch (err) {
       setError(err.message || "Invalid phone number or password");
     } finally {
@@ -62,12 +68,12 @@ function CustomerLogin() {
         )}
 
         <form className="auth-form" onSubmit={handleSubmit}>
-          <label>Mobile Number</label>
+          <label>Mobile Number or Email</label>
           <div className="auth-input">
             <Phone size={20} />
             <input
-              type="tel"
-              placeholder="Enter mobile number"
+              type="text"
+              placeholder="Enter mobile number or email"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               required
@@ -86,8 +92,19 @@ function CustomerLogin() {
             />
           </div>
 
-          <div className="forgot-row">
-            <button type="button" onClick={() => alert("Please contact support to reset your password.")}>
+          <div className="forgot-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            {import.meta.env.DEV && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPhone("9876543210");
+                  setPassword("Nextus@123");
+                }}
+              >
+                Use Dev Demo Account
+              </button>
+            )}
+            <button type="button" onClick={() => navigate("/forgot-password")}>
               Forgot Password?
             </button>
           </div>
@@ -106,6 +123,13 @@ function CustomerLogin() {
           Don't have an account?
           <button type="button" onClick={() => navigate("/customer/register")}>
             {" "}Create Account
+          </button>
+        </p>
+
+        <p className="register-text" style={{ marginTop: "8px", fontSize: "12px" }}>
+          Delivering with us?
+          <button type="button" onClick={() => navigate("/partner/login")}>
+            {" "}Partner Portal
           </button>
         </p>
       </div>

@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { TrackingService } from './tracking.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Role } from '@prisma/client';
 
 describe('TrackingService', () => {
   let service: TrackingService;
@@ -69,6 +70,21 @@ describe('TrackingService', () => {
         latitude: 8.1883,
         longitude: 77.4119,
       }),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('denies tracking history access to unassigned partner', async () => {
+    prisma.order.findUnique.mockResolvedValue({
+      id: 'ord-1',
+      customerId: 'cust-1',
+      partnerId: 'other-partner',
+      events: [],
+      trackingPoints: [],
+    });
+    prisma.partnerProfile.findUnique.mockResolvedValue({ id: 'part-1' });
+
+    await expect(
+      service.getTrackingHistory('ord-1', { id: 'user-1', role: Role.PARTNER }),
     ).rejects.toThrow(ForbiddenException);
   });
 });

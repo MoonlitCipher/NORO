@@ -1,12 +1,8 @@
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import {
   ArrowLeft,
-  Package,
   Search,
-  Truck,
-  User,
   Loader2,
-  ChevronRight,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ordersApi, adminApi, dispatchApi } from "../../api/client";
@@ -20,7 +16,7 @@ function Orders() {
   const [assigningOrderId, setAssigningOrderId] = useState(null);
   const [selectedPartnerId, setSelectedPartnerId] = useState("");
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
       const [ordRes, partList] = await Promise.all([
@@ -34,11 +30,11 @@ function Orders() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [search]);
 
   useEffect(() => {
     loadData();
-  }, [search]);
+  }, [loadData]);
 
   const handleManualAssign = async (orderId) => {
     if (!selectedPartnerId) {

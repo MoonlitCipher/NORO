@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
+import * as crypto from 'crypto';
 import { AppModule } from '../src/app.module';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 import { TransformInterceptor } from '../src/common/interceptors/transform.interceptor';
@@ -18,7 +19,7 @@ describe('NORO PDMS End-to-End API Suite', () => {
       imports: [AppModule],
     }).compile();
 
-    app = moduleFixture.createNestApplication();
+    app = moduleFixture.createNestApplication({ rawBody: true });
     app.setGlobalPrefix('api/v1');
     app.useGlobalPipes(
       new ValidationPipe({
@@ -84,6 +85,28 @@ describe('NORO PDMS End-to-End API Suite', () => {
       // New refresh token should be different from previous
       expect(res.body.data.refreshToken).not.toBe(customerRefreshToken);
     });
+
+    it('POST /api/v1/auth/forgot-password & invalid reset-password - issues VerificationCode OTP cleanly', async () => {
+      const forgotRes = await request(app.getHttpServer())
+        .post('/api/v1/auth/forgot-password')
+        .send({ identifier: '9876543210' })
+        .expect(200);
+
+      expect(forgotRes.body.success).toBe(true);
+      expect(forgotRes.body.data.message).toContain('6-digit verification code');
+      if (process.env.NODE_ENV !== 'production') {
+        expect(forgotRes.body.data.devOtp).toMatch(/^\d{6}$/);
+      }
+
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/reset-password')
+        .send({
+          identifier: '9876543210',
+          otp: '000000',
+          newPassword: 'TempPassword123',
+        })
+        .expect(400);
+    });
   });
 
   describe('Pricing & Quotations', () => {
@@ -119,6 +142,9 @@ describe('NORO PDMS End-to-End API Suite', () => {
       expect(res.body.success).toBe(true);
       expect(res.body.data.trackingNumber).toBe('PDMS-10246');
       expect(res.body.data.events.length).toBeGreaterThan(0);
+      expect(res.body.data.partner?.user?.phone).toBeUndefined();
+      expect(res.body.data.pickupContactPhone).toBeUndefined();
+      expect(res.body.data.dropContactPhone).toBeUndefined();
     });
 
     it('GET /api/v1/admin/dashboard - rejects unauthenticated requests with 401', async () => {
@@ -143,17 +169,63 @@ describe('NORO PDMS End-to-End API Suite', () => {
       expect(res.body.success).toBe(true);
       expect(res.body.data.metrics.totalOrders).toBeGreaterThan(0);
     });
+    it('GET /api/v1/health - reports service and database status', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/health')
+        .expect(200);
+
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.status).toBe('ok');
+      expect(res.body.data.checks.database).toBe('up');
+    });
+
+    it('GET /api/v1/dispatch/offers - partner receives direct offer queue', async () => {
+      const loginRes = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ identifier: '9876500002', password: 'Nextus@123' })
+        .expect(200);
+
+      const partnerToken = loginRes.body.data.accessToken;
+      const offersRes = await request(app.getHttpServer())
+        .get('/api/v1/dispatch/offers')
+        .set('Authorization', `Bearer ${partnerToken}`)
+        .expect(200);
+
+      expect(offersRes.body.success).toBe(true);
+      expect(Array.isArray(offersRes.body.data)).toBe(true);
+    });
   });
 
   describe('Payments & Webhooks', () => {
-    it('POST /api/v1/payments/webhook - processes idempotent webhook event', async () => {
-      const res = await request(app.getHttpServer())
+    it('POST /api/v1/payments/webhook - rejects missing webhook signature with 401', async () => {
+      await request(app.getHttpServer())
         .post('/api/v1/payments/webhook')
         .send({
           event: 'payment.success',
           paymentId: 'non-existent',
           status: 'SUCCESS',
         })
+        .expect(401);
+    });
+
+    it('POST /api/v1/payments/webhook - processes signed webhook event safely', async () => {
+      const payload = {
+        event: 'payment.success',
+        paymentId: 'non-existent',
+        status: 'SUCCESS',
+      };
+      const secret =
+        process.env.PAYMENT_WEBHOOK_SECRET ||
+        'whsec_dev_nextus_payment_secret_mock_signature_2026';
+      const sig = crypto
+        .createHmac('sha256', secret)
+        .update(JSON.stringify(payload))
+        .digest('hex');
+
+      await request(app.getHttpServer())
+        .post('/api/v1/payments/webhook')
+        .set('x-webhook-signature', sig)
+        .send(payload)
         .expect(404); // returns 404 for non-existent payment safely without crashing
     });
   });

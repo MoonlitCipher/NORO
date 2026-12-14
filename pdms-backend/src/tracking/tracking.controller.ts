@@ -12,6 +12,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Role } from '@prisma/client';
 import { RolesGuard } from '../common/guards/roles.guard';
+import { RecordTrackingLocationDto } from './dto/record-location.dto';
 
 @ApiTags('Real-Time Tracking')
 @ApiBearerAuth()
@@ -35,7 +36,7 @@ export class TrackingController {
   async updateLocationHttp(
     @Param('orderId') orderId: string,
     @CurrentUser('id') partnerUserId: string,
-    @Body() body: { latitude: number; longitude: number; speed?: number; heading?: number },
+    @Body() body: RecordTrackingLocationDto,
   ) {
     return this.trackingService.recordLocation({
       orderId,

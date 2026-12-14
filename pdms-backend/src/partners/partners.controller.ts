@@ -14,6 +14,7 @@ import {
   CreateVehicleDto,
   SubmitDocumentDto,
   UpdateAvailabilityDto,
+  UpdateBankDetailsDto,
   UpdateLocationDto,
 } from './dto/partner.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -53,6 +54,15 @@ export class PartnersController {
     return this.partnersService.updateLocation(userId, dto);
   }
 
+  @Patch('bank-details')
+  @ApiOperation({ summary: 'Update partner payout bank account and IFSC' })
+  async updateBankDetails(
+    @CurrentUser('id') userId: string,
+    @Body() dto: UpdateBankDetailsDto,
+  ) {
+    return this.partnersService.updateBankDetails(userId, dto);
+  }
+
   @Post('documents')
   @ApiOperation({ summary: 'Submit KYC document (ID proof, License, RC)' })
   async submitDocument(
@@ -83,6 +93,15 @@ export class PartnersController {
     return this.partnersService.getActiveOrder(userId);
   }
 
+  @Post('orders/:id/start-pickup')
+  @ApiOperation({ summary: 'Mark partner en route to pickup location' })
+  async startPickup(
+    @Param('id') orderId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.partnersService.startPickup(orderId, userId);
+  }
+
   @Post('orders/:id/pickup')
   @ApiOperation({ summary: 'Confirm parcel pickup from customer' })
   async pickupOrder(
@@ -99,6 +118,15 @@ export class PartnersController {
     @CurrentUser('id') userId: string,
   ) {
     return this.partnersService.inTransitOrder(orderId, userId);
+  }
+
+  @Post('orders/:id/out-for-delivery')
+  @ApiOperation({ summary: 'Mark parcel as out for delivery' })
+  async outForDelivery(
+    @Param('id') orderId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.partnersService.outForDelivery(orderId, userId);
   }
 
   @Post('orders/:id/deliver')

@@ -8,7 +8,7 @@ const SOCKET_SERVER_URL = import.meta.env.VITE_WS_URL || window.location.origin;
  * @param {string} orderId - The unique order ID to track
  * @param {string} token - Optional JWT authorization token
  */
-export function useTrackingSocket(orderId, token) {
+export function useTrackingSocket(orderId, token, trackingNumber) {
   const socketRef = useRef(null);
   const [connectionStatus, setConnectionStatus] = useState('connecting');
   const [liveLocation, setLiveLocation] = useState(null);
@@ -55,7 +55,7 @@ export function useTrackingSocket(orderId, token) {
       setConnectionStatus('connected');
       setError(null);
       // Join order room
-      socket.emit('join_order', { orderId }, (res) => {
+      socket.emit('join_order', { orderId, ...(trackingNumber ? { trackingNumber } : {}) }, (res) => {
         if (res?.error) {
           setError(res.error);
         }
@@ -67,7 +67,7 @@ export function useTrackingSocket(orderId, token) {
       setError(err?.message || 'Connection to tracking gateway failed');
     });
 
-    socket.on('disconnect', (reason) => {
+    socket.on('disconnect', () => {
       setConnectionStatus('disconnected');
     });
 
@@ -108,7 +108,7 @@ export function useTrackingSocket(orderId, token) {
         socket.disconnect();
       }
     };
-  }, [orderId, token]);
+  }, [orderId, token, trackingNumber]);
 
   return {
     connectionStatus,

@@ -1,100 +1,62 @@
 # NORO — Deployment & Operations Guide
 
 ## 1. Overview
-This guide provides complete instructions for building, containerizing, configuring, and deploying NORO across staging and production environments.
+This guide describes containerization, production Compose orchestration, GitHub Actions CI/CD workflows, and database migration procedures for NORO.
 
 ---
 
 ## 2. Docker Containerization
 
 ### Backend Container (`pdms-backend/Dockerfile`)
-The backend uses a multi-stage Docker build with Node.js 20 Alpine:
-```dockerfile
-# Stage 1: Build
-FROM node:20-alpine AS builder
-WORKDIR /app
-COPY package*.json ./
-COPY prisma ./prisma/
-RUN npm ci
-COPY . .
-RUN npx prisma generate
-RUN npm run build
-
-# Stage 2: Runtime
-FROM node:20-alpine AS runner
-WORKDIR /app
-ENV NODE_ENV=production
-COPY package*.json ./
-COPY prisma ./prisma/
-RUN npm ci --omit=dev
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
-EXPOSE 3000
-CMD ["node", "dist/src/main.js"]
-```
+- Multi-stage build using `node:22-alpine`.
+- **Builder stage**: Installs dependencies with `npm ci`, generates the Prisma client (`npx prisma generate`), and builds NestJS (`npm run build` -> `dist/src/main.js`).
+- **Runner stage**: Installs `openssl`, production dependencies (`npm ci --omit=dev`), and matching `prisma` CLI; prepares `/app/uploads` writable by the non-root `node` user; runs health checks against `http://127.0.0.1:3000/api/v1/health`.
 
 ### Frontend Container (`pdms-frontend/Dockerfile`)
-The frontend is compiled into static assets and served via Nginx:
-```dockerfile
-# Stage 1: Build
-FROM node:20-alpine AS builder
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-COPY . .
-RUN npm run build
-
-# Stage 2: Production Web Server
-FROM nginx:alpine
-COPY --from=builder /app/dist /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
-```
+- Multi-stage build using `node:22-alpine` (`npm ci` + `npm run build` with `VITE_*` build arguments).
+- **Runner stage**: Serves the compiled static bundle via `nginx:1.27-alpine` using `pdms-frontend/nginx.conf`.
+- `nginx.conf` provides:
+  - SPA history fallback (`try_files $uri $uri/ /index.html;`)
+  - Reverse proxy rules for `/api/`, `/uploads/`, and WebSocket upgrades on `/socket.io/` to `http://backend:3000`
+  - `/healthz` readiness probe endpoint
 
 ---
 
 ## 3. Production Docker Compose Setup
 
-Run the full platform stack locally or on a VPS:
+Start the production stack (requires `.env` containing `POSTGRES_PASSWORD`, `JWT_SECRET`, and `JWT_REFRESH_SECRET`):
 ```bash
-docker compose -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-Included services:
-- **`db`**: PostgreSQL 16 Alpine with persistent volume.
-- **`redis`**: Redis 7 Alpine for rate limiting and cache.
-- **`backend`**: NestJS 10 API with Prisma migrations.
-- **`frontend`**: React 19 / Vite 8 compiled web SPA.
+Services defined in `docker-compose.prod.yml`:
+- **`postgres`**: PostgreSQL 16 Alpine (`pgdata_prod` volume + `pg_isready` health check).
+- **`redis`**: Redis 7 Alpine (`redis_prod` volume + optional `REDIS_PASSWORD`).
+- **`backend`**: NestJS API container running `prisma migrate deploy && node dist/src/main.js`, persisting local uploads to `uploads_data` (`/app/uploads`).
+- **`frontend`**: Nginx container serving the React 19 / Vite 8 bundle and proxying API/WebSocket traffic.
 
 ---
 
-## 4. Staging & Production Deployment Procedures
+## 4. CI/CD Workflows (`.github/workflows/`)
+- **`ci-backend.yml`**: Node 22, Prisma validate/generate/migrate against Postgres 16, `tsc --noEmit`, Jest unit tests, E2E tests, `nest build`, and Docker image build verification.
+- **`ci-frontend.yml`**: Node 22, strict ESLint (`npm run lint`), Vitest (`npm test`), Vite build, and Docker image build verification.
+- **`security-scan.yml`**: Strict production vulnerability gate (`npm audit --omit=dev --audit-level=high`) plus informational full dependency advisories.
+- **`deploy-pages.yml`**: Builds the frontend with `VITE_BASE_PATH` and generates `dist/404.html` for GitHub Pages SPA routing.
+- **`cd-staging.yml` / `cd-production.yml`**: Builds and pushes backend and frontend images to GitHub Container Registry (`ghcr.io`), conditionally runs SSH `docker compose` rollout / deploy webhook when configured, verifies health endpoints, and creates GitHub Releases on version tags (`v*.*.*`).
 
-### Pre-Deployment Checklist
-1. Verify CI checks pass on GitHub Actions:
-   - Backend unit and E2E tests (`ci-backend.yml`).
-   - Frontend linting and production build (`ci-frontend.yml`).
-   - Security audit scan (`security-scan.yml`).
-2. Confirm secrets are configured in repository / deployment server:
-   - `DATABASE_URL`
-   - `JWT_SECRET` / `JWT_REFRESH_SECRET`
-   - `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` / `RAZORPAY_WEBHOOK_SECRET`
-   - `GOOGLE_MAPS_API_KEY`
-   - `CORS_ORIGIN`
+---
 
-### Zero-Downtime Migration Execution
-Always run database migrations prior to switching traffic:
-```bash
-cd /mnt/d/NORO/pdms-backend
-npx prisma migrate deploy
-```
+## 5. Pre-Deployment Checklist & Migrations
+1. Verify all CI checks pass (`ci-backend.yml`, `ci-frontend.yml`, `security-scan.yml`).
+2. Configure production environment variables (`DATABASE_URL`, strong `JWT_SECRET` & `JWT_REFRESH_SECRET`, `CORS_ORIGINS`, `RAZORPAY_*`, `GOOGLE_MAPS_SERVER_API_KEY`, `OTP_WEBHOOK_URL`, and `STORAGE_DRIVER=remote` or persistent `UPLOAD_DIR`).
+3. Apply Prisma schema migrations before routing live traffic:
+   ```bash
+   cd pdms-backend
+   npx prisma migrate deploy
+   ```
+4. Verify `/api/v1/health` returns `200 OK` (`database: "up"`).
 
 ### Rollback Runbook
-If an incident or regression occurs post-deployment:
-1. Revert container image tags to the previous stable release commit.
-2. In case of database rollback:
-   - Inspect the failed migration in `prisma/migrations/`.
-   - Apply compensation SQL migration script using `npx prisma db execute`.
-3. Clear application caches in Redis.
-4. Verify `/api/v1/health` responds with HTTP 200.
+1. Pin and pull the previous verified GHCR image tags (`backend` and `frontend`) and run `docker compose -f docker-compose.prod.yml up -d`.
+2. If a database schema change must be reversed, apply a forward compensation SQL script using `npx prisma db execute` after inspecting `prisma/migrations/`.
+3. Re-verify `/api/v1/health` and core login/order flows.

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   Param,
   Post,
   UseGuards,
@@ -18,6 +19,14 @@ import { RolesGuard } from '../common/guards/roles.guard';
 @Controller('dispatch')
 export class DispatchController {
   constructor(private readonly dispatchService: DispatchService) {}
+
+  @Get('offers')
+  @UseGuards(RolesGuard)
+  @Roles(Role.PARTNER)
+  @ApiOperation({ summary: 'List active direct job offers assigned to the current partner' })
+  async getMyOffers(@CurrentUser('id') userId: string) {
+    return this.dispatchService.getPartnerOffers(userId);
+  }
 
   @Post('accept/:orderId')
   @UseGuards(RolesGuard)

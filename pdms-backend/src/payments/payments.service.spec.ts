@@ -1,10 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
+import * as crypto from 'crypto';
 import { PaymentsService } from './payments.service';
 import { RazorpayProvider } from './providers/razorpay.provider';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import { AuditService } from '../audit/audit.service';
-import { PaymentMethod, PaymentStatus, OrderStatus } from '@prisma/client';
+import { PaymentMethod, PaymentStatus, OrderStatus, RefundStatus } from '@prisma/client';
 
 describe('PaymentsService & RazorpayProvider', () => {
   let service: PaymentsService;
@@ -19,6 +21,7 @@ describe('PaymentsService & RazorpayProvider', () => {
       },
       payment: {
         findUnique: jest.fn(),
+        findFirst: jest.fn(),
         create: jest.fn(),
         update: jest.fn(),
       },
@@ -124,6 +127,7 @@ describe('PaymentsService & RazorpayProvider', () => {
       status: PaymentStatus.FAILED,
       amountPaise: 16000,
       order: { id: 'ord-123' },
+      refunds: [],
     });
 
     await expect(
@@ -133,5 +137,82 @@ describe('PaymentsService & RazorpayProvider', () => {
         reason: 'Order cancelled',
       }),
     ).rejects.toThrow('Only successful payments can be refunded');
+  });
+
+  it('rejects invalid signature in verifyPayment even in test mode', async () => {
+    prisma.payment.findUnique.mockResolvedValue({
+      id: 'pay-123',
+      orderId: 'ord-123',
+      amountPaise: 16000,
+      method: PaymentMethod.UPI,
+      status: PaymentStatus.PENDING,
+      providerTxnId: 'order_rzp_mock',
+      order: { id: 'ord-123', customerId: 'cust-1', status: OrderStatus.PLACED },
+    });
+
+    await expect(
+      service.verifyPayment('cust-1', {
+        paymentId: 'pay-123',
+        providerTxnId: 'pay_rzp_12345',
+        signature: 'forged_signature',
+      }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('rejects webhook with missing or invalid signature and accepts valid HMAC', async () => {
+    const payload = { event: 'payment.success', paymentId: 'pay-123', status: 'SUCCESS' };
+
+    await expect(service.handleWebhook('', payload)).rejects.toThrow(UnauthorizedException);
+    await expect(service.handleWebhook('invalid-sig', payload)).rejects.toThrow(
+      UnauthorizedException,
+    );
+
+    const rawBody = JSON.stringify(payload);
+    const validSig = crypto
+      .createHmac('sha256', 'test_webhook_secret')
+      .update(rawBody)
+      .digest('hex');
+
+    prisma.payment.findUnique.mockResolvedValue({
+      id: 'pay-123',
+      orderId: 'ord-123',
+      status: PaymentStatus.PENDING,
+      providerTxnId: 'order_rzp_mock',
+    });
+
+    const res = await service.handleWebhook(validSig, payload, rawBody);
+    expect(res).toEqual({ received: true });
+  });
+
+  it('processes partial refund without prematurely marking payment REFUNDED', async () => {
+    prisma.payment.findUnique.mockResolvedValue({
+      id: 'pay-123',
+      orderId: 'ord-123',
+      amountPaise: 16000,
+      method: PaymentMethod.UPI,
+      status: PaymentStatus.SUCCESS,
+      providerTxnId: 'pay_rzp_123',
+      order: { id: 'ord-123', customerId: 'cust-1', trackingNumber: 'PDMS-1' },
+      refunds: [{ amountPaise: 6000, status: RefundStatus.PROCESSED }],
+    });
+
+    prisma.refund.create.mockImplementation(({ data }: any) => ({ id: 'ref-2', ...data }));
+
+    await expect(
+      service.refund('admin-1', {
+        paymentId: 'pay-123',
+        amountPaise: 11000,
+        reason: 'Over refund',
+      }),
+    ).rejects.toThrow(BadRequestException);
+
+    const partial = await service.refund('admin-1', {
+      paymentId: 'pay-123',
+      amountPaise: 5000,
+      reason: 'Partial refund',
+    });
+
+    expect(partial.amountPaise).toBe(5000);
+    expect(prisma.payment.update).not.toHaveBeenCalled();
   });
 });

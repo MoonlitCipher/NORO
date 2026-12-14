@@ -12,20 +12,16 @@ import {
   Clock3,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
 import { ordersApi, notificationsApi } from "../../api/client";
 
 function CustomerHome() {
   const navigate = useNavigate();
-  const { user } = useAuth();
 
   const [activeOrder, setActiveOrder] = useState(null);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function fetchData() {
-      setLoading(true);
       try {
         // Fetch active orders
         const ordersRes = await ordersApi.list({ limit: 5 });
@@ -41,8 +37,6 @@ function CustomerHome() {
         setUnreadNotifications(unread);
       } catch (err) {
         console.warn("Error fetching dashboard data", err);
-      } finally {
-        setLoading(false);
       }
     }
 
@@ -130,10 +124,6 @@ function CustomerHome() {
               Book Delivery
               <ChevronRight size={20} />
             </button>
-          </div>
-
-          <div className="hero-graphic">
-            <img className="hero-delivery-photo" src="/delivery-photo.jpg" alt="Delivery partner holding a parcel" />
           </div>
         </section>
 

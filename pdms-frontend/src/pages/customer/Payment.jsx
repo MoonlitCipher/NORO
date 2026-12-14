@@ -25,7 +25,11 @@ function Payment() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const totalFare = booking.quote ? booking.quote.totalFareRupees : 160;
+  const totalFare = booking.order
+    ? booking.order.fareTotalPaise / 100
+    : booking.quote
+      ? booking.quote.totalFareRupees
+      : 160;
 
   const loadRazorpayScript = () => {
     return new Promise((resolve) => {
@@ -44,7 +48,6 @@ function Payment() {
 
   const handlePay = async () => {
     if (!user) {
-      alert("Please login first to confirm your booking.");
       navigate("/customer/login");
       return;
     }
@@ -60,54 +63,79 @@ function Payment() {
         cash: "CASH",
       };
 
-      // 1. Create order on backend
-      const orderPayload = {
-        pickupAddress: booking.pickupAddress,
-        dropAddress: booking.dropAddress,
-        pickupLat: booking.pickupLat,
-        pickupLng: booking.pickupLng,
-        dropLat: booking.dropLat,
-        dropLng: booking.dropLng,
-        deliverySpeed: booking.deliverySpeed,
-        packageType: booking.packageType,
-        packageWeightKg: booking.packageWeightKg,
-        packageDescription: booking.packageDescription,
-        specialInstructions: booking.specialInstructions,
-        paymentMethod: paymentMethodMap[method],
-      };
+      const idempotencyKey =
+        booking.paymentIdempotencyKey ||
+        `noro-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-      const createdOrder = await ordersApi.create(orderPayload);
+      // Reuse existing created order on payment retry to prevent duplicate bookings
+      let activeOrder = booking.order;
+      if (!activeOrder?.id) {
+        const orderPayload = {
+          pickupAddress: booking.pickupAddress,
+          dropAddress: booking.dropAddress,
+          pickupLat: booking.pickupLat,
+          pickupLng: booking.pickupLng,
+          dropLat: booking.dropLat,
+          dropLng: booking.dropLng,
+          pickupContactName: booking.pickupContactName || user.name || undefined,
+          pickupContactPhone: booking.pickupContactPhone || user.phone || undefined,
+          dropContactName: booking.dropContactName || undefined,
+          dropContactPhone: booking.dropContactPhone || undefined,
+          deliverySpeed: booking.deliverySpeed,
+          vehicleType: booking.vehicleType || "BIKE",
+          packageType: booking.packageType,
+          packageWeightKg: booking.packageWeightKg,
+          packageDescription: booking.packageDescription || undefined,
+          specialInstructions: booking.specialInstructions || undefined,
+          paymentMethod: paymentMethodMap[method],
+          idempotencyKey,
+        };
 
-      // 2. Handle Cash on Delivery
+        activeOrder = await ordersApi.create(orderPayload);
+        updateBooking({ order: activeOrder, paymentIdempotencyKey: idempotencyKey });
+      }
+
+      // Cash on Delivery completes immediately without online gateway step
       if (method === "cash") {
-        updateBooking({ order: createdOrder });
+        updateBooking({ order: activeOrder, paymentMethod: "CASH" });
         navigate("/customer/confirmation");
         return;
       }
 
-      // 3. Online payment: create payment intent with Razorpay provider
-      const paymentIntent = await paymentsApi.createIntent(createdOrder.id, paymentMethodMap[method]);
+      // Create idempotent payment intent with Razorpay provider
+      const paymentIntent = await paymentsApi.createIntent(
+        activeOrder.id,
+        paymentMethodMap[method],
+        idempotencyKey,
+      );
 
-      const isScriptLoaded = await loadRazorpayScript();
-      if (!isScriptLoaded || !window.Razorpay) {
-        // Development / fallback simulation if Razorpay CDN is unreachable
-        console.warn("Razorpay Checkout SDK unreachable, executing safe verification fallback");
+      const razorpayKey =
+        paymentIntent.razorpayKeyId || import.meta.env.VITE_RAZORPAY_KEY_ID || "";
+      const isSandboxKey =
+        !razorpayKey ||
+        razorpayKey.includes("placeholder") ||
+        razorpayKey === "rzp_test_noro_demo_key";
+
+      const isScriptLoaded = isSandboxKey ? false : await loadRazorpayScript();
+
+      if (isSandboxKey || !isScriptLoaded || !window.Razorpay) {
+        // Local/dev sandbox verification when Razorpay live credentials or CDN are unavailable
         await paymentsApi.verify({
           paymentId: paymentIntent.id,
           providerTxnId: `pay_${Date.now()}`,
           signature: `sig_${Date.now()}_fallback`,
         });
-        updateBooking({ order: createdOrder });
+        updateBooking({ order: activeOrder, paymentMethod: paymentMethodMap[method] });
         navigate("/customer/confirmation");
         return;
       }
 
       const options = {
-        key: paymentIntent.razorpayKeyId || import.meta.env.VITE_RAZORPAY_KEY_ID || "rzp_test_placeholder",
-        amount: createdOrder.fareTotalPaise,
+        key: razorpayKey,
+        amount: activeOrder.fareTotalPaise,
         currency: "INR",
         name: "NORO",
-        description: `Delivery Order #${createdOrder.trackingNumber || createdOrder.id.slice(-6)}`,
+        description: `Delivery Order #${activeOrder.trackingNumber || activeOrder.id.slice(-6)}`,
         order_id: paymentIntent.gatewayOrderId,
         handler: async function (response) {
           try {
@@ -117,7 +145,7 @@ function Payment() {
               providerTxnId: response.razorpay_payment_id,
               signature: response.razorpay_signature,
             });
-            updateBooking({ order: createdOrder });
+            updateBooking({ order: activeOrder, paymentMethod: paymentMethodMap[method] });
             navigate("/customer/confirmation");
           } catch (verifyErr) {
             console.error("Payment verification failed", verifyErr);
@@ -132,12 +160,12 @@ function Payment() {
           contact: user?.phone || "",
         },
         theme: {
-          color: "#ed1c24", // NORO brand red
+          color: "#ed1c24",
         },
         modal: {
           ondismiss: function () {
             setLoading(false);
-            setError("Payment cancelled. You can retry or choose Cash on Delivery.");
+            setError("Payment cancelled. You can retry payment for this order.");
           },
         },
       };
@@ -157,12 +185,8 @@ function Payment() {
 
   return (
     <div className="app">
-      {/* HEADER */}
       <header className="page-header">
-        <button
-          className="back-btn"
-          onClick={() => navigate("/customer/fare")}
-        >
+        <button className="back-btn" onClick={() => navigate("/customer/fare")}>
           <ArrowLeft size={21} />
         </button>
 
@@ -173,11 +197,14 @@ function Payment() {
       </header>
 
       <main className="form-page">
-        {/* AMOUNT */}
         <section className="payment-amount-card">
           <span>Total Amount</span>
           <strong>₹{totalFare}</strong>
-          <small>Including all delivery charges</small>
+          <small>
+            {booking.order?.trackingNumber
+              ? `Order ${booking.order.trackingNumber} ready for payment`
+              : "Including all delivery charges"}
+          </small>
         </section>
 
         {error && (
@@ -197,157 +224,62 @@ function Payment() {
           </div>
         )}
 
-        {/* PAYMENT METHODS */}
         <section className="form-card">
           <div className="card-heading">
             <div className="card-heading-icon">
               <CreditCard size={21} />
             </div>
-
             <div>
               <h2>Payment Method</h2>
               <p>Select how you want to pay</p>
             </div>
           </div>
 
-          {/* UPI */}
-          <div
-            className={`payment-option ${method === "upi" ? "selected" : ""}`}
-            onClick={() => setMethod("upi")}
-          >
-            <div className="payment-option-icon">
-              <Smartphone size={22} />
-            </div>
-
-            <div className="payment-option-info">
-              <strong>UPI</strong>
-              <span>Google Pay, PhonePe, Paytm</span>
-            </div>
-
-            {method === "upi" && (
-              <div className="payment-check">
-                <Check size={16} />
+          {[
+            { id: "upi", icon: Smartphone, title: "UPI", sub: "Google Pay, PhonePe, Paytm" },
+            { id: "card", icon: CreditCard, title: "Credit / Debit Card", sub: "Visa, Mastercard, RuPay" },
+            { id: "wallet", icon: Wallet, title: "Wallet / Netbanking", sub: "Razorpay Wallets" },
+            { id: "cash", icon: Banknote, title: "Cash on Delivery", sub: "Pay upon pickup or drop" },
+          ].map(({ id, icon: Icon, title, sub }) => (
+            <div
+              key={id}
+              className={`payment-option ${method === id ? "selected" : ""}`}
+              onClick={() => setMethod(id)}
+            >
+              <div className="payment-option-icon">
+                <Icon size={22} />
               </div>
-            )}
-          </div>
-
-          {/* CARD */}
-          <div
-            className={`payment-option ${method === "card" ? "selected" : ""}`}
-            onClick={() => setMethod("card")}
-          >
-            <div className="payment-option-icon">
-              <CreditCard size={22} />
-            </div>
-
-            <div className="payment-option-info">
-              <strong>Credit / Debit Card</strong>
-              <span>Visa, Mastercard, RuPay</span>
-            </div>
-
-            {method === "card" && (
-              <div className="payment-check">
-                <Check size={16} />
+              <div className="payment-option-info">
+                <strong>{title}</strong>
+                <span>{sub}</span>
               </div>
-            )}
-          </div>
-
-          {/* WALLET */}
-          <div
-            className={`payment-option ${method === "wallet" ? "selected" : ""}`}
-            onClick={() => setMethod("wallet")}
-          >
-            <div className="payment-option-icon">
-              <Wallet size={22} />
+              {method === id && (
+                <div className="payment-check">
+                  <Check size={16} />
+                </div>
+              )}
             </div>
-
-            <div className="payment-option-info">
-              <strong>Wallet</strong>
-              <span>Use your PDMS wallet balance</span>
-            </div>
-
-            {method === "wallet" && (
-              <div className="payment-check">
-                <Check size={16} />
-              </div>
-            )}
-          </div>
-
-          {/* CASH */}
-          <div
-            className={`payment-option ${method === "cash" ? "selected" : ""}`}
-            onClick={() => setMethod("cash")}
-          >
-            <div className="payment-option-icon">
-              <Banknote size={22} />
-            </div>
-
-            <div className="payment-option-info">
-              <strong>Cash on Delivery</strong>
-              <span>Pay when the parcel is delivered</span>
-            </div>
-
-            {method === "cash" && (
-              <div className="payment-check">
-                <Check size={16} />
-              </div>
-            )}
-          </div>
+          ))}
         </section>
 
-        {/* ORDER SUMMARY */}
-        <section className="form-card">
-          <div className="card-heading">
-            <div>
-              <h2>Order Summary</h2>
-            </div>
-          </div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", color: "#666", fontSize: "12px", marginBottom: "16px" }}>
+          <LockKeyhole size={14} />
+          <span>Secured by Razorpay 256-bit Encryption</span>
+        </div>
 
-          <div className="fare-row">
-            <span>Delivery Fare</span>
-            <strong>₹{totalFare}</strong>
-          </div>
-
-          <div className="fare-row">
-            <span>Payment Method</span>
-            <strong>
-              {method === "upi" && "UPI"}
-              {method === "card" && "Card"}
-              {method === "wallet" && "Wallet"}
-              {method === "cash" && "Cash"}
-            </strong>
-          </div>
-
-          <div className="fare-divider"></div>
-
-          <div className="fare-total">
-            <span>Total</span>
-            <strong>₹{totalFare}</strong>
-          </div>
-        </section>
-
-        {/* PAY BUTTON */}
-        <button
-          className="continue-btn"
-          disabled={loading}
-          onClick={handlePay}
-        >
+        <button className="continue-btn" disabled={loading} onClick={handlePay}>
           {loading ? (
             <>
-              <Loader2 className="animate-spin" size={20} />
+              <Loader2 className="animate-spin" size={18} />
               Processing...
             </>
           ) : (
             <>
-              Pay ₹{totalFare}
+              {method === "cash" ? "Confirm Booking (COD)" : `Pay ₹${totalFare}`}
               <ChevronRight size={20} />
             </>
           )}
         </button>
-
-        <p className="secure-payment">
-          <LockKeyhole size={14} aria-hidden="true" /> Your payment information is secure
-        </p>
       </main>
     </div>
   );

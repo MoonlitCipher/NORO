@@ -1,6 +1,6 @@
 import { IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { DocumentStatus, KycStatus } from '@prisma/client';
+import { DocumentStatus, KycStatus, UserStatus } from '@prisma/client';
 
 export class UpdateKycDto {
   @ApiProperty({ enum: KycStatus, example: KycStatus.APPROVED })
@@ -22,4 +22,10 @@ export class VerifyDocDto {
   @IsOptional()
   @IsString()
   rejectionReason?: string;
+}
+
+export class UpdateUserStatusDto {
+  @ApiProperty({ enum: UserStatus, example: UserStatus.SUSPENDED })
+  @IsEnum(UserStatus)
+  status: UserStatus;
 }

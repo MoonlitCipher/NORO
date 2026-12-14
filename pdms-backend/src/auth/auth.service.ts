@@ -14,6 +14,9 @@ import { RegisterCustomerDto } from './dto/register-customer.dto';
 import { RegisterPartnerDto } from './dto/register-partner.dto';
 import { KycStatus, Role } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
+import { getSecuritySecret } from '../common/config/security.config';
+import { ChangePasswordDto } from './dto/change-password.dto';
+import { ForgotPasswordDto, ResetPasswordDto } from './dto/forgot-password.dto';
 
 @Injectable()
 export class AuthService {
@@ -30,13 +33,15 @@ export class AuthService {
 
   private async generateTokens(user: { id: string; phone: string; role: Role }) {
     const payload = { sub: user.id, phone: user.phone, role: user.role };
+    const expiresIn = this.configService.get<string>('JWT_EXPIRATION', '15m');
 
     const accessToken = this.jwtService.sign(payload, {
-      secret: this.configService.get<string>(
+      secret: getSecuritySecret(
+        this.configService,
         'JWT_SECRET',
         'super_secret_jwt_access_token_key_for_nextus_pdms_2026_dev',
       ),
-      expiresIn: '1h',
+      expiresIn,
     });
 
     const refreshTokenRaw = crypto.randomBytes(40).toString('hex');
@@ -126,7 +131,7 @@ export class AuthService {
       throw new ConflictException('A user with this phone or email already exists');
     }
 
-    const passwordHash = await bcrypt.hash(dto.password, 10);
+    const passwordHash = await bcrypt.hash(dto.password, 12);
 
     const user = await this.prisma.user.create({
       data: {
@@ -180,7 +185,7 @@ export class AuthService {
       throw new ConflictException('A vehicle with this license plate is already registered');
     }
 
-    const passwordHash = await bcrypt.hash(dto.password, 10);
+    const passwordHash = await bcrypt.hash(dto.password, 12);
 
     const result = await this.prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
@@ -316,5 +321,165 @@ export class AuthService {
     }
 
     return user;
+  }
+
+  async changePassword(userId: string, dto: ChangePasswordDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    const isMatch = await bcrypt.compare(dto.currentPassword, user.passwordHash);
+    if (!isMatch) {
+      throw new UnauthorizedException('Current password is incorrect');
+    }
+
+    const newHash = await bcrypt.hash(dto.newPassword, 12);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: { passwordHash: newHash },
+      });
+
+      // Revoke existing refresh tokens after password change
+      await tx.refreshToken.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    });
+
+    await this.auditService.log({
+      actorId: userId,
+      action: 'PASSWORD_CHANGED',
+      entity: 'User',
+      entityId: userId,
+    });
+
+    return { message: 'Password updated successfully' };
+  }
+
+  async requestPasswordReset(dto: ForgotPasswordDto) {
+    const identifier = dto.identifier.trim();
+    const user = await this.prisma.user.findFirst({
+      where: {
+        OR: [{ phone: identifier }, { email: identifier }],
+      },
+    });
+
+    const genericMessage =
+      'If an account exists for that phone or email, a 6-digit verification code has been issued.';
+
+    if (!user || user.status === 'SUSPENDED') {
+      return { message: genericMessage };
+    }
+
+    const otp = String(crypto.randomInt(100000, 1000000));
+    const codeHash = this.hashToken(`${user.id}:${otp}`);
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.verificationCode.updateMany({
+        where: { userId: user.id, purpose: 'PASSWORD_RESET', usedAt: null },
+        data: { usedAt: new Date() },
+      });
+
+      await tx.verificationCode.create({
+        data: {
+          userId: user.id,
+          identifier,
+          purpose: 'PASSWORD_RESET',
+          codeHash,
+          expiresAt,
+        },
+      });
+    });
+
+    const otpWebhookUrl = this.configService.get<string>('OTP_WEBHOOK_URL');
+    if (otpWebhookUrl) {
+      await fetch(otpWebhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user.id,
+          phone: user.phone,
+          email: user.email,
+          purpose: 'PASSWORD_RESET',
+          otp,
+          expiresInMinutes: 10,
+        }),
+      }).catch(() => undefined);
+    }
+
+    await this.auditService.log({
+      actorId: user.id,
+      action: 'PASSWORD_RESET_REQUESTED',
+      entity: 'User',
+      entityId: user.id,
+    });
+
+    const isProd = this.configService.get<string>('NODE_ENV') === 'production';
+    return {
+      message: genericMessage,
+      ...(!isProd ? { devOtp: otp } : {}),
+    };
+  }
+
+  async resetPassword(dto: ResetPasswordDto) {
+    const identifier = dto.identifier.trim();
+    const user = await this.prisma.user.findFirst({
+      where: {
+        OR: [{ phone: identifier }, { email: identifier }],
+      },
+    });
+
+    if (!user || user.status === 'SUSPENDED') {
+      throw new BadRequestException('Invalid or expired verification code');
+    }
+
+    const codeHash = this.hashToken(`${user.id}:${dto.otp.trim()}`);
+    const record = await this.prisma.verificationCode.findFirst({
+      where: {
+        userId: user.id,
+        purpose: 'PASSWORD_RESET',
+        codeHash,
+        usedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!record) {
+      throw new BadRequestException('Invalid or expired verification code');
+    }
+
+    const passwordHash = await bcrypt.hash(dto.newPassword, 12);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.verificationCode.update({
+        where: { id: record.id },
+        data: { usedAt: new Date() },
+      });
+
+      await tx.user.update({
+        where: { id: user.id },
+        data: { passwordHash },
+      });
+
+      await tx.refreshToken.updateMany({
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    });
+
+    await this.auditService.log({
+      actorId: user.id,
+      action: 'PASSWORD_RESET_COMPLETED',
+      entity: 'User',
+      entityId: user.id,
+    });
+
+    return { message: 'Password reset successfully. Please sign in with your new password.' };
   }
 }

@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  RawBodyRequest,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -20,6 +21,7 @@ import { Public } from '../common/decorators/public.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Role } from '@prisma/client';
 import { RolesGuard } from '../common/guards/roles.guard';
+import { RateLimit, RateLimitGuard } from '../common/guards/rate-limit.guard';
 import { Request } from 'express';
 
 @ApiTags('Payments & Refunds')
@@ -38,6 +40,8 @@ export class PaymentsController {
   }
 
   @ApiBearerAuth()
+  @UseGuards(RateLimitGuard)
+  @RateLimit({ windowSec: 60, max: 20 })
   @Post('verify')
   @ApiOperation({ summary: 'Verify payment completion (client or provider callback)' })
   async verifyPayment(
@@ -52,10 +56,14 @@ export class PaymentsController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Payment gateway webhook with HMAC-SHA256 signature verification' })
   async webhook(
-    @Headers('x-webhook-signature') signature: string,
+    @Headers('x-razorpay-signature') rzpSignature: string,
+    @Headers('x-webhook-signature') webhookSignature: string,
+    @Req() req: RawBodyRequest<Request>,
     @Body() payload: any,
   ) {
-    return this.paymentsService.handleWebhook(signature, payload);
+    const signature = rzpSignature || webhookSignature;
+    const rawBody = req.rawBody ? req.rawBody.toString('utf8') : undefined;
+    return this.paymentsService.handleWebhook(signature, payload, rawBody);
   }
 
   @ApiBearerAuth()
