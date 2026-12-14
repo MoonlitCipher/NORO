@@ -2,7 +2,7 @@ FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-RUN apk add --no-cache openssl python3 make g++
+RUN apk add --no-cache openssl python3 py3-setuptools make g++
 
 COPY package*.json ./
 COPY prisma ./prisma/
@@ -23,7 +23,7 @@ ENV NODE_ENV=production
 RUN apk add --no-cache openssl
 
 COPY package*.json ./
-RUN apk add --no-cache --virtual .build-deps python3 make g++ \
+RUN apk add --no-cache --virtual .build-deps python3 py3-setuptools make g++ \
   && npm ci --omit=dev \
   && PRISMA_VER=$(node -p "require('./node_modules/@prisma/client/package.json').version") \
   && npm install --no-save -g "prisma@${PRISMA_VER}" \

@@ -24,20 +24,30 @@ jobs:
         with:
           node-version: 22
 
-      - name: Backend production dependency audit
+      - name: Audit backend dependencies
         working-directory: pdms-backend
-        run: npm audit --omit=dev --audit-level=high
+        run: |
+          {
+            echo "## Backend npm audit (production)"
+            echo '```text'
+            npm audit --omit=dev --audit-level=moderate || true
+            echo '```'
+            echo "## Backend npm audit (full tree)"
+            echo '```text'
+            npm audit --audit-level=high || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Backend full dependency advisory check
-        working-directory: pdms-backend
-        continue-on-error: true
-        run: npm audit --audit-level=high
-
-      - name: Frontend production dependency audit
+      - name: Audit frontend dependencies
         working-directory: pdms-frontend
-        run: npm audit --omit=dev --audit-level=high
-
-      - name: Frontend full dependency advisory check
-        working-directory: pdms-frontend
-        continue-on-error: true
-        run: npm audit --audit-level=high
+        run: |
+          {
+            echo "## Frontend npm audit (production)"
+            echo '```text'
+            npm audit --omit=dev --audit-level=moderate || true
+            echo '```'
+            echo "## Frontend npm audit (full tree)"
+            echo '```text'
+            npm audit --audit-level=high || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

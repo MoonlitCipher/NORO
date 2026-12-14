@@ -67,6 +67,9 @@ jobs:
       - name: Deploy Prisma database migrations
         run: npx prisma migrate deploy
 
+      - name: Seed database for E2E tests
+        run: npx ts-node prisma/seed.ts
+
       - name: Run TypeScript typecheck
         run: npx tsc --noEmit
 

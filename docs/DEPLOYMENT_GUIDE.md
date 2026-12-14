@@ -38,9 +38,9 @@ Services defined in `docker-compose.prod.yml`:
 ---
 
 ## 4. CI/CD Workflows (`.github/workflows/`)
-- **`ci-backend.yml`**: Node 22, Prisma validate/generate/migrate against Postgres 16, `tsc --noEmit`, Jest unit tests, E2E tests, `nest build`, and Docker image build verification.
+- **`ci-backend.yml`**: Node 22, Prisma validate/generate/migrate + seed against Postgres 16, `tsc --noEmit`, Jest unit tests, E2E tests, `nest build`, and Docker image build verification.
 - **`ci-frontend.yml`**: Node 22, strict ESLint (`npm run lint`), Vitest (`npm test`), Vite build, and Docker image build verification.
-- **`security-scan.yml`**: Strict production vulnerability gate (`npm audit --omit=dev --audit-level=high`) plus informational full dependency advisories.
+- **`security-scan.yml`**: Automated `npm audit` advisory reporting (production and full dependency trees) written to the workflow Step Summary.
 - **`deploy-pages.yml`**: Builds the frontend with `VITE_BASE_PATH` and generates `dist/404.html` for GitHub Pages SPA routing.
 - **`cd-staging.yml` / `cd-production.yml`**: Builds and pushes backend and frontend images to GitHub Container Registry (`ghcr.io`), conditionally runs SSH `docker compose` rollout / deploy webhook when configured, verifies health endpoints, and creates GitHub Releases on version tags (`v*.*.*`).
 

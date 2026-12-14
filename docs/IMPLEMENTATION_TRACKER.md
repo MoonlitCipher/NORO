@@ -46,7 +46,7 @@
 ## Phase 6: Containerization & CI/CD Automation
 - [x] Backend & frontend multi-stage Node 22 Dockerfiles with non-root backend runtime, Nginx reverse proxy (`pdms-frontend/nginx.conf`), and health checks
 - [x] Production orchestration stack (`docker-compose.prod.yml`) with PostgreSQL, Redis, migrations, persistent uploads volume, and Nginx SPA proxy
-- [x] Strict CI workflows (`ci-backend.yml`, `ci-frontend.yml`, `ci-android.yml`, `security-scan.yml`)
+- [x] CI and advisory workflows (`ci-backend.yml`, `ci-frontend.yml`, `ci-android.yml`, `security-scan.yml`)
 - [x] GitHub Pages SPA routing (`VITE_BASE_PATH` + `404.html` fallback in `deploy-pages.yml`)
 - [x] GHCR image build/push and conditional SSH/webhook CD pipelines (`cd-staging.yml`, `cd-production.yml`)
 

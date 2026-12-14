@@ -59,13 +59,17 @@ jobs:
             ghcr.io/${{ steps.repo.outputs.name }}-frontend:staging-${{ github.sha }}
 
       - name: Deploy to staging host over SSH (when configured)
-        if: secrets.DEPLOY_SSH_KEY != '' && vars.STAGING_DEPLOY_HOST != ''
+        if: vars.STAGING_DEPLOY_HOST != ''
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_HOST: ${{ vars.STAGING_DEPLOY_HOST }}
           DEPLOY_USER: ${{ vars.DEPLOY_USER || 'deploy' }}
           DEPLOY_PATH: ${{ vars.STAGING_DEPLOY_PATH || '/opt/noro' }}
         run: |
+          if [ -z "$SSH_KEY" ]; then
+            echo "Skipping SSH deploy: DEPLOY_SSH_KEY secret is not configured."
+            exit 0
+          fi
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
@@ -74,11 +78,14 @@ jobs:
             "cd \"${DEPLOY_PATH}\" && docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d --remove-orphans"
 
       - name: Trigger staging deploy webhook (when configured)
-        if: secrets.STAGING_DEPLOY_WEBHOOK_URL != ''
         env:
           WEBHOOK_URL: ${{ secrets.STAGING_DEPLOY_WEBHOOK_URL }}
           DEPLOY_SHA: ${{ github.sha }}
         run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "Skipping webhook trigger: STAGING_DEPLOY_WEBHOOK_URL secret is not configured."
+            exit 0
+          fi
           PAYLOAD=$(printf '{"environment":"staging","sha":"%s"}' "$DEPLOY_SHA")
           curl -fsSL -X POST "$WEBHOOK_URL" \
             -H "Content-Type: application/json" \
