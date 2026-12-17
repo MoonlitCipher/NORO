@@ -12,12 +12,23 @@ export class UsersService {
   constructor(private prisma: PrismaService) {}
 
   async updateProfile(userId: string, dto: UpdateUserDto) {
+    const allowedFields = new Set(['name', 'email']);
+    const updateData: Record<string, unknown> = {};
+
+    if (allowedFields.has('name') && dto.name !== undefined) {
+      updateData.name = dto.name;
+    }
+    if (allowedFields.has('email') && dto.email !== undefined) {
+      updateData.email = dto.email;
+    }
+
+    if (Object.keys(updateData).length === 0) {
+      throw new BadRequestException('No valid fields to update');
+    }
+
     return this.prisma.user.update({
       where: { id: userId },
-      data: {
-        ...(dto.name ? { name: dto.name } : {}),
-        ...(dto.email ? { email: dto.email } : {}),
-      },
+      data: updateData,
       select: {
         id: true,
         name: true,
@@ -86,14 +97,20 @@ export class UsersService {
     }
 
     return this.prisma.$transaction(async (tx) => {
-      await tx.address.updateMany({
-        where: { userId },
-        data: { isDefault: false },
-      });
-
-      return tx.address.update({
+      // Atomically set the target address as default and clear all others
+      // using a single update with conditional logic
+      await tx.address.update({
         where: { id: addressId },
         data: { isDefault: true },
+      });
+
+      // Clear isDefault for all other addresses of this user in the same transaction
+      await tx.address.updateMany({
+        where: {
+          userId,
+          NOT: { id: addressId },
+        },
+        data: { isDefault: false },
       });
     });
   }

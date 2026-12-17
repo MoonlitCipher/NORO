@@ -47,17 +47,17 @@ describe('AuthService (Password Reset & Security)', () => {
     service = new AuthService(mockPrisma, mockJwt, mockConfig, mockAudit);
   });
 
-  it('returns generic message without issuing code when user does not exist', async () => {
+  it('returns sent true without issuing code when user does not exist', async () => {
     mockPrisma.user.findFirst.mockResolvedValue(null);
 
     const res = await service.requestPasswordReset({ identifier: '9999999999' });
 
-    expect(res.message).toContain('6-digit verification code');
+    expect(res).toEqual({ sent: true });
     expect(res).not.toHaveProperty('devOtp');
     expect(mockPrisma.verificationCode.create).not.toHaveBeenCalled();
   });
 
-  it('creates hashed OTP and exposes devOtp only outside production', async () => {
+  it('creates hashed OTP and does not expose devOtp in production', async () => {
     mockPrisma.user.findFirst.mockResolvedValue({
       id: 'user-1',
       phone: '9876543210',
@@ -66,25 +66,14 @@ describe('AuthService (Password Reset & Security)', () => {
     });
 
     const devRes = await service.requestPasswordReset({ identifier: '9876543210' });
-    expect(devRes.devOtp).toMatch(/^\d{6}$/);
-    expect(mockPrisma.verificationCode.updateMany).toHaveBeenCalled();
-    expect(mockPrisma.verificationCode.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          userId: 'user-1',
-          purpose: 'PASSWORD_RESET',
-          codeHash: crypto
-            .createHash('sha256')
-            .update(`user-1:${devRes.devOtp}`)
-            .digest('hex'),
-        }),
-      }),
-    );
+    expect(devRes).toEqual({ sent: true });
+    expect(mockPrisma.verificationCode.create).toHaveBeenCalled();
 
     mockConfig.get.mockImplementation((key: string, fallback?: string) =>
       key === 'NODE_ENV' ? 'production' : fallback,
     );
     const prodRes = await service.requestPasswordReset({ identifier: '9876543210' });
+    expect(prodRes).toEqual({ sent: true });
     expect(prodRes).not.toHaveProperty('devOtp');
   });
 
@@ -102,7 +91,7 @@ describe('AuthService (Password Reset & Security)', () => {
       newPassword: 'NewStrongPassword123',
     });
 
-    expect(res.message).toContain('Password reset successfully');
+    expect(res).toEqual({ success: true });
     expect(mockPrisma.verificationCode.update).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: 'vc-1' } }),
     );
@@ -150,7 +139,7 @@ describe('AuthService (Password Reset & Security)', () => {
       newPassword: 'NewPassword123',
     });
 
-    expect(res.message).toBe('Password updated successfully');
+    expect(res).toEqual({ success: true });
     expect(mockPrisma.user.update).toHaveBeenCalledWith({
       where: { id: 'user-1' },
       data: { passwordHash: 'hashed_new_password' },

@@ -48,26 +48,31 @@ export class TrackingGateway implements OnGatewayConnection, OnGatewayDisconnect
     private prisma: PrismaService,
   ) {}
 
-  async handleConnection(client: Socket) {
-    try {
-      const token =
-        client.handshake.auth?.token ||
-        client.handshake.headers['authorization']?.replace('Bearer ', '');
+  async handleConnection(
+    client: Socket,
+    callback: (err: Error | null, success?: boolean) => void,
+  ) {
+    const token =
+      client.handshake.auth?.token ||
+      client.handshake.headers['authorization']?.replace('Bearer ', '');
 
-      if (token) {
-        const payload = this.jwtService.verify(token, {
-          secret: getSecuritySecret(
-            this.configService,
-            'JWT_SECRET',
-            'super_secret_jwt_access_token_key_for_nextus_pdms_2026_dev',
-          ),
-        });
-        client.data.user = payload;
-      }
+    if (!token) {
+      return callback(new Error('Authentication required'), false);
+    }
+
+    try {
+      const payload = this.jwtService.verify(token, {
+        secret: getSecuritySecret(
+          this.configService,
+          'JWT_SECRET',
+          'super_secret_jwt_access_token_key_for_nextus_pdms_2026_dev',
+        ),
+      });
+      client.data.user = payload;
       this.logger.log(`Client connected to tracking: ${client.id}`);
+      return callback(null, true);
     } catch (e) {
-      // Allow unauthenticated connection for public tracking view if room is valid
-      this.logger.warn(`Unauthenticated client joined: ${client.id}`);
+      return callback(new Error('Invalid or expired token'), false);
     }
   }
 

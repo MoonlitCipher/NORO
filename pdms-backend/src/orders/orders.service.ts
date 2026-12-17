@@ -38,15 +38,24 @@ export class OrdersService {
   ) {}
 
   private async generateTrackingNumber(): Promise<string> {
-    const count = await this.prisma.order.count();
-    const sequence = 10247 + count;
-    let trackingNumber = `PDMS-${sequence}`;
+    const randomPart = crypto.randomUUID().replace(/-/g, '').substring(0, 8).toUpperCase();
+    let trackingNumber = `PDMS-${randomPart}`;
 
     const exists = await this.prisma.order.findUnique({
       where: { trackingNumber },
     });
     if (exists) {
-      trackingNumber = `PDMS-${sequence + Math.floor(Math.random() * 900) + 100}`;
+      // Retry with a new random value if collision occurs
+      const maxRetries = 10;
+      for (let i = 0; i < maxRetries; i++) {
+        const newRandom = crypto.randomUUID().replace(/-/g, '').substring(0, 8).toUpperCase();
+        trackingNumber = `PDMS-${newRandom}`;
+        const check = await this.prisma.order.findUnique({ where: { trackingNumber } });
+        if (!check) {
+          trackingNumber = `PDMS-${newRandom}`;
+          break;
+        }
+      }
     }
 
     return trackingNumber;

@@ -89,14 +89,6 @@ export class RazorpayProvider implements IPaymentProvider {
       return false;
     }
 
-    // In local dev / test mock mode, accept mock signatures starting with 'sig-' or 'sig_'
-    if (
-      (params.signature.startsWith('sig-') || params.signature.startsWith('sig_')) &&
-      this.configService.get<string>('NODE_ENV') !== 'production'
-    ) {
-      return true;
-    }
-
     try {
       const body = `${params.gatewayOrderId}|${params.providerPaymentId}`;
       const expected = crypto

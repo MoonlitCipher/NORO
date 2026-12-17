@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { io } from 'socket.io-client';
 
 const SOCKET_SERVER_URL = import.meta.env.VITE_WS_URL || window.location.origin;
 
 /**
  * useTrackingSocket - Hook for real-time parcel and partner GPS tracking
+ * Uses native WebSocket (works on Cloudflare Pages, Render, etc.)
  * @param {string} orderId - The unique order ID to track
  * @param {string} token - Optional JWT authorization token
+ * @param {string} trackingNumber - Optional tracking number
  */
 export function useTrackingSocket(orderId, token, trackingNumber) {
   const socketRef = useRef(null);
@@ -14,20 +15,22 @@ export function useTrackingSocket(orderId, token, trackingNumber) {
   const [liveLocation, setLiveLocation] = useState(null);
   const [lastEvent, setLastEvent] = useState(null);
   const [error, setError] = useState(null);
+  const [ws, setWs] = useState(null);
 
   // Broadcast partner location (for active delivery partner)
   const broadcastLocation = useCallback((latitude, longitude, speed = 0, heading = 0) => {
-    if (!socketRef.current || !socketRef.current.connected) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
       return false;
     }
 
-    socketRef.current.emit('update_location', {
+    ws.send(JSON.stringify({
+      type: 'update_location',
       orderId,
       latitude,
       longitude,
       speed,
       heading,
-    });
+    }));
     return true;
   }, [orderId]);
 
@@ -39,40 +42,35 @@ export function useTrackingSocket(orderId, token, trackingNumber) {
 
     const authToken = token || localStorage.getItem('noro_access_token') || localStorage.getItem('nextus_access_token');
 
-    const socket = io(`${SOCKET_SERVER_URL}/tracking`, {
-      transports: ['websocket', 'polling'],
-      reconnection: true,
-      reconnectionAttempts: 10,
-      reconnectionDelay: 1000,
-      auth: {
-        token: authToken,
-      },
-    });
+    const ws = new WebSocket(`${SOCKET_SERVER_URL}/tracking?token=${authToken}`);
 
-    socketRef.current = socket;
+    setWs(ws);
+    socketRef.current = ws;
 
-    socket.on('connect', () => {
+    ws.onopen = () => {
       setConnectionStatus('connected');
       setError(null);
       // Join order room
-      socket.emit('join_order', { orderId, ...(trackingNumber ? { trackingNumber } : {}) }, (res) => {
-        if (res?.error) {
-          setError(res.error);
-        }
-      });
-    });
+      ws.send(JSON.stringify({
+        type: 'join_order',
+        orderId,
+        ...(trackingNumber ? { trackingNumber } : {}),
+      }));
+    };
 
-    socket.on('connect_error', (err) => {
+    ws.onerror = (err) => {
       setConnectionStatus('error');
-      setError(err?.message || 'Connection to tracking gateway failed');
-    });
+      setError('Connection to tracking gateway failed');
+    };
 
-    socket.on('disconnect', () => {
+    ws.onclose = () => {
       setConnectionStatus('disconnected');
-    });
+    };
 
-    socket.on('location_update', (data) => {
-      if (data && data.orderId === orderId) {
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+
+      if (data.type === 'location_update' && data.orderId === orderId) {
         setLiveLocation({
           latitude: data.latitude,
           longitude: data.longitude,
@@ -82,13 +80,11 @@ export function useTrackingSocket(orderId, token, trackingNumber) {
           isStale: false,
         });
       }
-    });
 
-    socket.on('order_status_update', (data) => {
-      if (data && data.orderId === orderId) {
+      if (data.type === 'order_status_update' && data.orderId === orderId) {
         setLastEvent(data);
       }
-    });
+    };
 
     // Stale location check interval (mark stale if no update in > 60 seconds)
     const staleInterval = setInterval(() => {
@@ -104,8 +100,8 @@ export function useTrackingSocket(orderId, token, trackingNumber) {
 
     return () => {
       clearInterval(staleInterval);
-      if (socket) {
-        socket.disconnect();
+      if (ws) {
+        ws.close();
       }
     };
   }, [orderId, token, trackingNumber]);

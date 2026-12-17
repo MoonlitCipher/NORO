@@ -8,7 +8,7 @@ export class AuditService {
   async log(params: {
     actorId?: string;
     action: string;
-    entity: string;
+    entity?: string;
     entityId?: string;
     details?: any;
     ipAddress?: string;

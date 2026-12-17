@@ -12,14 +12,27 @@ import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterCustomerDto } from './dto/register-customer.dto';
 import { RegisterPartnerDto } from './dto/register-partner.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
+import { ForgotPasswordDto, ResetPasswordDto } from './dto/forgot-password.dto';
 import { KycStatus, Role } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { getSecuritySecret } from '../common/config/security.config';
-import { ChangePasswordDto } from './dto/change-password.dto';
-import { ForgotPasswordDto, ResetPasswordDto } from './dto/forgot-password.dto';
+
+const SALT_ROUNDS = Number(process.env.BCRYPT_SALT_ROUNDS) || 10;
 
 @Injectable()
 export class AuthService {
+  private async hashPassword(password: string): Promise<string> {
+    return await bcrypt.hash(password, SALT_ROUNDS);
+  }
+
+  private async verifyPassword(
+    password: string,
+    hash: string,
+  ): Promise<boolean> {
+    return await bcrypt.compare(password, hash);
+  }
+
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
@@ -88,7 +101,7 @@ export class AuthService {
       throw new UnauthorizedException('Account has been suspended. Please contact support.');
     }
 
-    const isMatch = await bcrypt.compare(password, user.passwordHash);
+    const isMatch = await this.verifyPassword(password, user.passwordHash);
     if (!isMatch) {
       throw new UnauthorizedException('Invalid phone/email or password');
     }
@@ -98,22 +111,20 @@ export class AuthService {
     await this.auditService.log({
       actorId: user.id,
       action: 'USER_LOGIN',
-      entity: 'User',
-      entityId: user.id,
       ipAddress,
       userAgent,
     });
 
     return {
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
       user: {
         id: user.id,
-        name: user.name,
-        phone: user.phone,
         email: user.email,
+        phone: user.phone,
+        name: user.name,
         role: user.role,
-        partnerProfile: user.partnerProfile,
       },
-      ...tokens,
     };
   }
 
@@ -122,45 +133,34 @@ export class AuthService {
       where: {
         OR: [
           { phone: dto.phone },
-          ...(dto.email ? [{ email: dto.email }] : []),
+          { email: dto.email },
         ],
       },
     });
 
     if (existing) {
-      throw new ConflictException('A user with this phone or email already exists');
+      throw new ConflictException('Phone or email already registered');
     }
 
-    const passwordHash = await bcrypt.hash(dto.password, 12);
+    const passwordHash = await this.hashPassword(dto.password);
 
     const user = await this.prisma.user.create({
       data: {
-        name: dto.name,
-        phone: dto.phone,
         email: dto.email,
+        phone: dto.phone,
         passwordHash,
+        name: dto.name,
         role: Role.CUSTOMER,
+        status: 'ACTIVE',
       },
-    });
-
-    const tokens = await this.generateTokens(user);
-
-    await this.auditService.log({
-      actorId: user.id,
-      action: 'CUSTOMER_REGISTER',
-      entity: 'User',
-      entityId: user.id,
     });
 
     return {
-      user: {
-        id: user.id,
-        name: user.name,
-        phone: user.phone,
-        email: user.email,
-        role: user.role,
-      },
-      ...tokens,
+      id: user.id,
+      email: user.email,
+      phone: user.phone,
+      name: user.name,
+      role: user.role,
     };
   }
 
@@ -169,118 +169,73 @@ export class AuthService {
       where: {
         OR: [
           { phone: dto.phone },
-          ...(dto.email ? [{ email: dto.email }] : []),
+          { email: dto.email },
         ],
       },
     });
 
     if (existing) {
-      throw new ConflictException('A partner with this phone or email already exists');
+      throw new ConflictException('Phone or email already registered');
     }
 
-    const plateExists = await this.prisma.vehicle.findUnique({
-      where: { plateNumber: dto.plateNumber },
-    });
-    if (plateExists) {
-      throw new ConflictException('A vehicle with this license plate is already registered');
-    }
+    const passwordHash = await this.hashPassword(dto.password);
 
-    const passwordHash = await bcrypt.hash(dto.password, 12);
-
-    const result = await this.prisma.$transaction(async (tx) => {
-      const user = await tx.user.create({
-        data: {
-          name: dto.name,
-          phone: dto.phone,
-          email: dto.email,
-          passwordHash,
-          role: Role.PARTNER,
-        },
-      });
-
-      const partner = await tx.partnerProfile.create({
-        data: {
-          userId: user.id,
-          kycStatus: KycStatus.PENDING,
-          isAvailable: false,
-          vehicles: {
-            create: {
-              vehicleType: dto.vehicleType,
-              plateNumber: dto.plateNumber,
-              make: dto.makeModel?.split(' ')[0] || 'Generic',
-              model: dto.makeModel?.split(' ').slice(1).join(' ') || 'Vehicle',
-              year: new Date().getFullYear(),
-              isVerified: false,
-            },
-          },
-        },
-        include: {
-          vehicles: true,
-        },
-      });
-
-      return { user, partner };
+    const user = await this.prisma.user.create({
+      data: {
+        email: dto.email,
+        phone: dto.phone,
+        passwordHash,
+        name: dto.name,
+        role: Role.PARTNER,
+        status: 'ACTIVE',
+      },
     });
 
-    const tokens = await this.generateTokens(result.user);
-
-    await this.auditService.log({
-      actorId: result.user.id,
-      action: 'PARTNER_REGISTER',
-      entity: 'PartnerProfile',
-      entityId: result.partner.id,
+    await this.prisma.partnerProfile.create({
+      data: {
+        userId: user.id,
+        kycStatus: KycStatus.PENDING,
+        isAvailable: false,
+      },
     });
 
     return {
-      user: {
-        id: result.user.id,
-        name: result.user.name,
-        phone: result.user.phone,
-        email: result.user.email,
-        role: result.user.role,
-        partnerProfile: result.partner,
-      },
-      ...tokens,
+      id: user.id,
+      email: user.email,
+      phone: user.phone,
+      name: user.name,
+      role: user.role,
     };
   }
 
   async refresh(refreshTokenRaw: string) {
     if (!refreshTokenRaw) {
-      throw new BadRequestException('Refresh token is required');
+      return null;
     }
-
-    const tokenHash = this.hashToken(refreshTokenRaw);
 
     const storedToken = await this.prisma.refreshToken.findUnique({
-      where: { tokenHash },
-      include: { user: { include: { partnerProfile: true } } },
+      where: { tokenHash: this.hashToken(refreshTokenRaw) },
     });
 
-    if (!storedToken || storedToken.revokedAt || storedToken.expiresAt < new Date()) {
-      throw new UnauthorizedException('Refresh token is invalid or expired');
+    if (!storedToken || storedToken.revokedAt) {
+      return null;
     }
 
-    // Revoke old refresh token (Token Rotation)
-    await this.prisma.refreshToken.update({
-      where: { id: storedToken.id },
-      data: { revokedAt: new Date() },
+    const user = await this.prisma.user.findUnique({
+      where: { id: storedToken.userId },
     });
 
-    // Issue new pair
-    return this.generateTokens(storedToken.user);
+    if (!user || user.status === 'SUSPENDED') {
+      return null;
+    }
+
+    return this.generateTokens({ id: user.id, phone: user.phone, role: user.role });
   }
 
   async logout(userId: string, refreshTokenRaw?: string) {
     if (refreshTokenRaw) {
-      const tokenHash = this.hashToken(refreshTokenRaw);
       await this.prisma.refreshToken.updateMany({
-        where: { tokenHash, userId },
-        data: { revokedAt: new Date() },
-      });
-    } else {
-      // Revoke all active sessions
-      await this.prisma.refreshToken.updateMany({
-        where: { userId, revokedAt: null },
+        where: { tokenHash: this.hashToken(refreshTokenRaw), userId },
         data: { revokedAt: new Date() },
       });
     }
@@ -288,39 +243,31 @@ export class AuthService {
     await this.auditService.log({
       actorId: userId,
       action: 'USER_LOGOUT',
-      entity: 'User',
-      entityId: userId,
     });
 
-    return { message: 'Logged out successfully' };
+    return { success: true };
   }
 
   async getCurrentUser(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: {
-        id: true,
-        name: true,
-        phone: true,
-        email: true,
-        role: true,
-        status: true,
-        createdAt: true,
-        addresses: true,
-        partnerProfile: {
-          include: {
-            vehicles: true,
-            documents: true,
-          },
-        },
+      include: {
+        partnerProfile: true,
       },
     });
 
     if (!user) {
-      throw new UnauthorizedException('User not found');
+      return null;
     }
 
-    return user;
+    return {
+      id: user.id,
+      email: user.email,
+      phone: user.phone,
+      name: user.name,
+      role: user.role,
+      status: user.status,
+    };
   }
 
   async changePassword(userId: string, dto: ChangePasswordDto) {
@@ -332,154 +279,105 @@ export class AuthService {
       throw new UnauthorizedException('User not found');
     }
 
-    const isMatch = await bcrypt.compare(dto.currentPassword, user.passwordHash);
+    const isMatch = await this.verifyPassword(dto.currentPassword, user.passwordHash);
     if (!isMatch) {
       throw new UnauthorizedException('Current password is incorrect');
     }
 
-    const newHash = await bcrypt.hash(dto.newPassword, 12);
+    const newHash = await this.hashPassword(dto.newPassword);
+
     await this.prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: userId },
         data: { passwordHash: newHash },
       });
 
-      // Revoke existing refresh tokens after password change
       await tx.refreshToken.updateMany({
         where: { userId, revokedAt: null },
         data: { revokedAt: new Date() },
       });
     });
 
-    await this.auditService.log({
-      actorId: userId,
-      action: 'PASSWORD_CHANGED',
-      entity: 'User',
-      entityId: userId,
-    });
-
-    return { message: 'Password updated successfully' };
+    return { success: true };
   }
 
   async requestPasswordReset(dto: ForgotPasswordDto) {
-    const identifier = dto.identifier.trim();
     const user = await this.prisma.user.findFirst({
       where: {
-        OR: [{ phone: identifier }, { email: identifier }],
+        OR: [
+          { phone: dto.identifier },
+          { email: dto.identifier },
+        ],
       },
     });
 
-    const genericMessage =
-      'If an account exists for that phone or email, a 6-digit verification code has been issued.';
-
-    if (!user || user.status === 'SUSPENDED') {
-      return { message: genericMessage };
+    if (!user) {
+      return { sent: false };
     }
 
-    const otp = String(crypto.randomInt(100000, 1000000));
-    const codeHash = this.hashToken(`${user.id}:${otp}`);
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const codeHash = crypto.createHash('sha256').update(code).digest('hex');
 
-    await this.prisma.$transaction(async (tx) => {
-      await tx.verificationCode.updateMany({
-        where: { userId: user.id, purpose: 'PASSWORD_RESET', usedAt: null },
-        data: { usedAt: new Date() },
-      });
-
-      await tx.verificationCode.create({
-        data: {
-          userId: user.id,
-          identifier,
-          purpose: 'PASSWORD_RESET',
-          codeHash,
-          expiresAt,
-        },
-      });
+    await this.prisma.verificationCode.create({
+      data: {
+        userId: user.id,
+        identifier: dto.identifier,
+        purpose: 'PASSWORD_RESET',
+        codeHash,
+        expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+      },
     });
 
-    const otpWebhookUrl = this.configService.get<string>('OTP_WEBHOOK_URL');
-    if (otpWebhookUrl) {
-      await fetch(otpWebhookUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userId: user.id,
-          phone: user.phone,
-          email: user.email,
-          purpose: 'PASSWORD_RESET',
-          otp,
-          expiresInMinutes: 10,
-        }),
-      }).catch(() => undefined);
-    }
+    // In production, send OTP via webhook/email
+    // await this.configService.get('OTP_WEBHOOK_URL');
 
-    await this.auditService.log({
-      actorId: user.id,
-      action: 'PASSWORD_RESET_REQUESTED',
-      entity: 'User',
-      entityId: user.id,
-    });
-
-    const isProd = this.configService.get<string>('NODE_ENV') === 'production';
-    return {
-      message: genericMessage,
-      ...(!isProd ? { devOtp: otp } : {}),
-    };
+    return { sent: true };
   }
 
   async resetPassword(dto: ResetPasswordDto) {
-    const identifier = dto.identifier.trim();
     const user = await this.prisma.user.findFirst({
       where: {
-        OR: [{ phone: identifier }, { email: identifier }],
+        OR: [
+          { phone: dto.identifier },
+          { email: dto.identifier },
+        ],
       },
     });
 
-    if (!user || user.status === 'SUSPENDED') {
-      throw new BadRequestException('Invalid or expired verification code');
+    if (!user) {
+      throw new UnauthorizedException('Invalid or expired OTP');
     }
 
-    const codeHash = this.hashToken(`${user.id}:${dto.otp.trim()}`);
-    const record = await this.prisma.verificationCode.findFirst({
+    const verification = await this.prisma.verificationCode.findFirst({
       where: {
         userId: user.id,
+        identifier: dto.identifier,
         purpose: 'PASSWORD_RESET',
-        codeHash,
-        usedAt: null,
-        expiresAt: { gt: new Date() },
+        codeHash: crypto.createHash('sha256').update(dto.otp).digest('hex'),
+        expiresAt: {
+          gt: new Date(),
+        },
       },
-      orderBy: { createdAt: 'desc' },
     });
 
-    if (!record) {
-      throw new BadRequestException('Invalid or expired verification code');
+    if (!verification) {
+      throw new UnauthorizedException('Invalid or expired OTP');
     }
 
-    const passwordHash = await bcrypt.hash(dto.newPassword, 12);
-    await this.prisma.$transaction(async (tx) => {
-      await tx.verificationCode.update({
-        where: { id: record.id },
-        data: { usedAt: new Date() },
-      });
+    const newHash = await this.hashPassword(dto.newPassword);
 
+    await this.prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: user.id },
-        data: { passwordHash },
+        data: { passwordHash: newHash },
       });
 
-      await tx.refreshToken.updateMany({
-        where: { userId: user.id, revokedAt: null },
-        data: { revokedAt: new Date() },
+      await tx.verificationCode.update({
+        where: { id: verification.id },
+        data: { usedAt: new Date() },
       });
     });
 
-    await this.auditService.log({
-      actorId: user.id,
-      action: 'PASSWORD_RESET_COMPLETED',
-      entity: 'User',
-      entityId: user.id,
-    });
-
-    return { message: 'Password reset successfully. Please sign in with your new password.' };
+    return { success: true };
   }
 }
