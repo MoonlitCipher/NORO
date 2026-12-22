@@ -52,17 +52,17 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 20
           cache: npm
           cache-dependency-path: pdms-backend/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install --legacy-peer-deps
 
       - name: Validate Prisma schema and generate client
         run: |
           npx prisma validate
-          npx prisma generate
+          npx prisma contract emit
 
       - name: Deploy Prisma database migrations
         run: npx prisma migrate deploy
@@ -83,4 +83,4 @@ jobs:
         run: npm run build
 
       - name: Verify Docker build
-        run: docker build -t noro-backend:ci .
+        run: docker build -t noro-backend:ci ./pdms-backend
