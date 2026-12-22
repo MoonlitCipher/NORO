@@ -68,9 +68,9 @@ describe('UploadsService', () => {
     expect(res.storage).toBe('local');
     expect(res.category).toBe('kyc');
     expect(res.mimeType).toBe('application/pdf');
-    expect(res.url).toMatch(/^\/uploads\/kyc\/.+\.pdf$/);
+    expect(res.url).toMatch(/^\/api\/uploads\/kyc\/.+\.pdf$/);
 
-    const diskPath = path.join(tempDir, 'kyc', res.filename);
+    const diskPath = path.join(tempDir, 'protected-kyc', res.filename);
     expect(fs.existsSync(diskPath)).toBe(true);
   });
 
@@ -106,7 +106,7 @@ describe('UploadsService', () => {
         originalname: 'pod.png',
         mimetype: 'image/png',
         size: 8,
-        buffer: Buffer.from('pngbytes'),
+        buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
       },
       'pod',
     );

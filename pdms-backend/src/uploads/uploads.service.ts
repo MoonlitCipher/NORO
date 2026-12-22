@@ -42,6 +42,8 @@ const UPLOAD_BASE = path.resolve(
 // Store in a protected location outside the public web root.
 // If serving is required, use a separate domain/CDN with execution prevention.
 
+type StorageType = 'local' | 'remote';
+
 @Injectable()
 export class UploadsService {
   private readonly logger = new Logger(UploadsService.name);
@@ -51,7 +53,7 @@ export class UploadsService {
   async storeFile(
     file: { originalname: string; mimetype: string; size: number; buffer: Buffer } | undefined,
     category = 'general',
-  ): Promise<{ url: string; filename: string; category: string; mimeType: string; size: number; storage: 'local' }> {
+  ): Promise<{ url: string; filename: string; category: string; mimeType: string; size: number; storage: StorageType }> {
     if (!file || !file.buffer) {
       throw new BadRequestException('File is required');
     }
@@ -103,6 +105,12 @@ export class UploadsService {
     const fileHash = crypto.createHash('sha256').update(file.buffer).digest('hex');
     const filename = `${fileHash}${ext}`;
 
+    const storageDriver = this.configService.get<string>('STORAGE_DRIVER') || 'local';
+
+    if (storageDriver === 'remote') {
+      return this.storeFileRemote(file, normalizedCategory, filename, ext);
+    }
+
     // 🔒 Store in category-specific directory (still under uploads base)
     // ⚠️ NOTE: In production, configure UPLOAD_DIR to be outside web root
     // or use STORAGE_DRIVER=remote with S3/GCS/etc.
@@ -135,6 +143,48 @@ export class UploadsService {
       mimeType: file.mimetype,
       size: file.size,
       storage: 'local',
+    };
+  }
+
+  private async storeFileRemote(
+    file: { originalname: string; mimetype: string; size: number; buffer: Buffer },
+    category: string,
+    filename: string,
+    ext: string,
+  ): Promise<{ url: string; filename: string; category: string; mimeType: string; size: number; storage: StorageType }> {
+    const webhookUrl = this.configService.get<string>('STORAGE_WEBHOOK_URL');
+    const webhookSecret = this.configService.get<string>('STORAGE_WEBHOOK_SECRET');
+
+    if (!webhookUrl) {
+      throw new BadRequestException('STORAGE_WEBHOOK_URL is required when STORAGE_DRIVER=remote');
+    }
+
+    const formData = new FormData();
+    formData.append('file', new Blob([new Uint8Array(file.buffer)], { type: file.mimetype }), file.originalname);
+    formData.append('category', category);
+    formData.append('filename', filename);
+
+    const response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: {
+        ...(webhookSecret ? { Authorization: `Bearer ${webhookSecret}` } : {}),
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      throw new BadRequestException(`Remote storage webhook failed: ${response.status}`);
+    }
+
+    const result = await response.json();
+
+    return {
+      url: result.url,
+      filename: result.filename || filename,
+      category,
+      mimeType: file.mimetype,
+      size: file.size,
+      storage: 'remote',
     };
   }
 

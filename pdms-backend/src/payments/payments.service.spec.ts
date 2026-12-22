@@ -47,7 +47,7 @@ describe('PaymentsService & RazorpayProvider', () => {
           useValue: {
             get: jest.fn((key: string, def?: string) => {
               if (key === 'NODE_ENV') return 'test';
-              if (key === 'PAYMENT_WEBHOOK_SECRET') return 'test_webhook_secret';
+              if (key === 'PAYMENT_WEBHOOK_SECRET') return 'test_webhook_secret_key_32_chars_min';
               return def;
             }),
           },
@@ -110,8 +110,11 @@ describe('PaymentsService & RazorpayProvider', () => {
 
     const verified = await service.verifyPayment('cust-1', {
       paymentId: 'pay-123',
-      providerTxnId: 'pay_rzp_12345',
-      signature: 'sig-test-valid',
+      providerTxnId: 'order_rzp_mock',
+      signature: crypto
+        .createHmac('sha256', 'noro_razorpay_secret_dev_2026')
+        .update('order_rzp_mock|order_rzp_mock')
+        .digest('hex'),
     });
 
     expect(verified.status).toBe(PaymentStatus.SUCCESS);
@@ -169,7 +172,7 @@ describe('PaymentsService & RazorpayProvider', () => {
 
     const rawBody = JSON.stringify(payload);
     const validSig = crypto
-      .createHmac('sha256', 'test_webhook_secret')
+      .createHmac('sha256', 'test_webhook_secret_key_32_chars_min')
       .update(rawBody)
       .digest('hex');
 

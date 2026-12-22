@@ -16,7 +16,7 @@ describe('Security Config, RateLimitGuard, and Production Provider Checks', () =
   it('rejects missing or placeholder secrets in production', () => {
     const prodConfig = makeConfig({
       NODE_ENV: 'production',
-      JWT_SECRET: 'super_secret_jwt_access_token_key_for_nextus_pdms_2026_dev',
+      JWT_SECRET: 'short',
     });
 
     expect(() =>

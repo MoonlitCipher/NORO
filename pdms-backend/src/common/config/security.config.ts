@@ -4,8 +4,8 @@ import * as crypto from 'crypto';
 const MIN_SECRET_LENGTH = 32;
 
 // Check if production environment
-function isProduction(configService: ConfigService): boolean {
-  return configService.get<string>('NODE_ENV') === 'production';
+function isProduction(configService?: ConfigService): boolean {
+  return configService?.get<string>('NODE_ENV') === 'production';
 }
 
 export function getSecuritySecret(
