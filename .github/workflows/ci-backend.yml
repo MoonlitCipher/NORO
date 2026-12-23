@@ -52,7 +52,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
           cache: npm
           cache-dependency-path: pdms-backend/package-lock.json
 
@@ -62,7 +62,7 @@ jobs:
       - name: Validate Prisma schema and generate client
         run: |
           npx prisma validate
-          npx prisma contract emit
+          npx prisma generate
 
       - name: Deploy Prisma database migrations
         run: npx prisma migrate deploy
