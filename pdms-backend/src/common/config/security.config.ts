@@ -34,25 +34,24 @@ export function getSecuritySecret(
   }
 
   // Development mode: require explicit opt-in to use fallbacks
-  if (devFallback && value !== devFallback) {
-    // User has explicitly set a custom secret, use it
+  if (devFallback) {
+    if (!value || value.trim().length === 0) {
+      // Value is empty, use fallback
+      if (devFallback.trim().length < MIN_SECRET_LENGTH) {
+        throw new Error(
+          `Development ${key} fallback must be at least ${MIN_SECRET_LENGTH} characters. ` +
+            `Generate a secure secret using: openssl rand -hex 32`,
+        );
+      }
+      return devFallback.trim();
+    }
+    // Value is provided, validate length
     if (value.trim().length < MIN_SECRET_LENGTH) {
       throw new Error(
         `Development ${key} must be at least ${MIN_SECRET_LENGTH} characters.`,
       );
     }
     return value.trim();
-  }
-
-  if (devFallback) {
-    // Verify dev fallback has sufficient entropy
-    if (devFallback.trim().length < MIN_SECRET_LENGTH) {
-      throw new Error(
-        `Development ${key} fallback must be at least ${MIN_SECRET_LENGTH} characters. ` +
-          `Generate a secure secret using: openssl rand -hex 32`,
-      );
-    }
-    return devFallback.trim();
   }
 
   // No value and no fallback - error in both prod and dev

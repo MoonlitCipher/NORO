@@ -18,7 +18,7 @@ export class AuditService {
       data: {
         actorId: params.actorId,
         action: params.action,
-        entity: params.entity,
+        ...(params.entity && { entity: params.entity }),
         entityId: params.entityId,
         details: params.details || {},
         ipAddress: params.ipAddress,
