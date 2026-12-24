@@ -125,7 +125,7 @@ describe('AuthService (Password Reset & Security)', () => {
         otp: '000000',
         newPassword: 'NewStrongPassword123',
       }),
-    ).rejects.toThrow(UnauthorizedException);
+    ).rejects.toThrow(BadRequestException);
   });
 
   it('validates current password on changePassword and revokes refresh tokens on success', async () => {

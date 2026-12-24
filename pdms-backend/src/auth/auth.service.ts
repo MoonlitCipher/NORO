@@ -368,7 +368,7 @@ export class AuthService {
     });
 
     if (!verification) {
-      throw new UnauthorizedException('Invalid or expired OTP');
+      throw new BadRequestException('Invalid or expired OTP');
     }
 
     const newHash = await this.hashPassword(dto.newPassword);
