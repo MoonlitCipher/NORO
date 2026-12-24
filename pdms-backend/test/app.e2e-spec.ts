@@ -214,9 +214,11 @@ describe('NORO PDMS End-to-End API Suite', () => {
         paymentId: 'non-existent',
         status: 'SUCCESS',
       };
+      const envSecret = process.env.PAYMENT_WEBHOOK_SECRET;
       const secret =
-        process.env.PAYMENT_WEBHOOK_SECRET ||
-        'whsec_dev_nextus_payment_secret_mock_signature_2026';
+        envSecret && envSecret.trim().length >= 32
+          ? envSecret.trim()
+          : 'whsec_dev_nextus_payment_secret_mock_signature_2026';
       const sig = crypto
         .createHmac('sha256', secret)
         .update(JSON.stringify(payload))

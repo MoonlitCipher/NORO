@@ -66,14 +66,24 @@ describe('AuthService (Password Reset & Security)', () => {
     });
 
     const devRes = await service.requestPasswordReset({ identifier: '9876543210' });
-    expect(devRes).toEqual({ sent: true });
+    expect(devRes).toEqual({
+      sent: true,
+      message: 'A 6-digit verification code has been sent to your registered contact.',
+      devOtp: expect.stringMatching(/^\d{6}$/),
+    });
     expect(mockPrisma.verificationCode.create).toHaveBeenCalled();
 
     mockConfig.get.mockImplementation((key: string, fallback?: string) =>
       key === 'NODE_ENV' ? 'production' : fallback,
     );
+    const originalNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
     const prodRes = await service.requestPasswordReset({ identifier: '9876543210' });
-    expect(prodRes).toEqual({ sent: true });
+    process.env.NODE_ENV = originalNodeEnv;
+    expect(prodRes).toEqual({
+      sent: true,
+      message: 'A 6-digit verification code has been sent to your registered contact.',
+    });
     expect(prodRes).not.toHaveProperty('devOtp');
   });
 

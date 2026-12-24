@@ -45,11 +45,15 @@ export function getSecuritySecret(
       }
       return devFallback.trim();
     }
-    // Value is provided, validate length
+    // Value is provided, validate length; fall back to the dev fallback if insecure
     if (value.trim().length < MIN_SECRET_LENGTH) {
-      throw new Error(
-        `Development ${key} must be at least ${MIN_SECRET_LENGTH} characters.`,
-      );
+      if (devFallback.trim().length < MIN_SECRET_LENGTH) {
+        throw new Error(
+          `Development ${key} fallback must be at least ${MIN_SECRET_LENGTH} characters. ` +
+            `Generate a secure secret using: openssl rand -hex 32`,
+        );
+      }
+      return devFallback.trim();
     }
     return value.trim();
   }

@@ -331,7 +331,14 @@ export class AuthService {
     // In production, send OTP via webhook/email
     // await this.configService.get('OTP_WEBHOOK_URL');
 
-    return { sent: true };
+    const result: any = {
+      sent: true,
+      message: 'A 6-digit verification code has been sent to your registered contact.',
+    };
+    if (process.env.NODE_ENV !== 'production') {
+      result.devOtp = code;
+    }
+    return result;
   }
 
   async resetPassword(dto: ResetPasswordDto) {
