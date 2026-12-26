@@ -1,0 +1,42 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "project": "norodelivers-frontend",
+  "framework": "vite",
+  "buildCommand": "cd pdms-frontend && npm install && npm run build",
+  "devCommand": "cd pdms-frontend && npm run dev",
+  "installCommand": "cd pdms-backend && npm install",
+  "outputDirectory": "pdms-frontend/dist",
+  "regions": ["iad1"],
+  "functions": {
+    "pdms-frontend/src/**/*.{js,ts,jsx,tsx}": {
+      "runtime": "nodejs18.x"
+    }
+  },
+  "routes": [
+    {
+      "src": "/assets/(.*)",
+      "headers": {
+        "Cache-Control": "public, max-age=31536000, immutable"
+      }
+    },
+    {
+      "src": "/api/(.*)",
+      "headers": {
+        "Access-Control-Allow-Origin": "https://api.norodelivers.in",
+        "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Webhook-Signature"
+      },
+      "continue": true
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/index.html"
+    }
+  ],
+  "env": {
+    "VITE_API_BASE_URL": "@api_base_url",
+    "VITE_APP_NAME": "NORO PDMS",
+    "VITE_WS_URL": "@ws_url",
+    "VITE_BASE_PATH": "/"
+  }
+}
