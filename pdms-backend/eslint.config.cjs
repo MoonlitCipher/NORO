@@ -1,11 +1,6 @@
-import tseslint from 'typescript-eslint';
-import { fileURLToPath } from 'node:url';
-import { dirname } from 'node:path';
+const tseslint = require('typescript-eslint');
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-export default [
+module.exports = tseslint.config(
   {
     files: ['**/*.ts'],
     ignores: ['dist/**', 'node_modules/**', 'coverage/**'],
@@ -36,5 +31,5 @@ export default [
       '@typescript-eslint/no-unsafe-enum-comparison': 'off',
       '@typescript-eslint/restrict-template-expressions': 'off',
     },
-  },
-];
+  }
+);
